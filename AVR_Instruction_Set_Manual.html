@@ -1,0 +1,2650 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="dashboard">
+  <meta name="design-style" content="carbon">
+  <title>AVR® 8-bit 指令集架構互動參考手冊</title>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@300;400;500;600&family=IBM+Plex+Sans:wght@300;400;600&family=Noto+Sans+TC:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: light;
+
+      /* Carbon palette */
+      --background: #ffffff;
+      --surface-container-low: #f4f4f4;
+      --surface-container: #f4f4f4;
+      --surface-container-high: #e0e0e0;
+
+      /* Ink */
+      --on-surface: #161616;
+      --on-surface-variant: #525252;
+
+      /* Rules */
+      --outline: #8d8d8d;
+      --outline-variant: #e0e0e0;
+
+      /* Accents */
+      --primary: #0f62fe;
+      --primary-hover: #0353e9;
+      --on-primary: #ffffff;
+      --primary-container: #d0e2ff;
+      --on-primary-container: #161616;
+      --secondary: #6f6f6f;
+      --tertiary: #198038;
+      --tertiary-container: #defbe6;
+      --error: #da1e28;
+      --on-error: #ffffff;
+
+      /* Data & bit-field encoding colors */
+      --data-1: #0f62fe;
+      --data-1-bg: #edf5ff;
+      --data-2: #6929c4;
+      --data-2-bg: #f6f2ff;
+      --data-3: #005d5d;
+      --data-3-bg: #d9fbfb;
+      --data-4: #9f1853;
+      --data-4-bg: #fff0f7;
+      --data-context: #8d8d8d;
+
+      /* Semantic */
+      --positive: #198038;
+      --warning: #b28600;
+      --focus: #0f62fe;
+
+      /* Typography */
+      --font-headline: 'Noto Sans TC', 'IBM Plex Sans', sans-serif;
+      --font-body: 'Noto Sans TC', 'IBM Plex Sans', sans-serif;
+      --font-label: 'IBM Plex Mono', 'Noto Sans TC', monospace;
+
+      --display-size: clamp(1.75rem, 1.4rem + 1.2vw, 2.25rem);
+      --headline-size: clamp(1.25rem, 1.1rem + 0.5vw, 1.5rem);
+      --subhead-size: clamp(1.0625rem, 1rem + 0.25vw, 1.1875rem);
+      --body-size: clamp(0.9375rem, 0.9rem + 0.15vw, 1rem);
+      --label-size: 0.75rem;
+
+      /* Shape */
+      --rounded: 0.125rem;
+      --rounded-lg: 0.25rem;
+      --rounded-full: 0.75rem;
+
+      /* Style effects */
+      --shadow-1: 0 2px 6px rgb(0 0 0 / 0.1);
+      --shadow-2: 0 4px 12px rgb(0 0 0 / 0.12);
+      --rule: 1px solid var(--outline-variant);
+      --field-rule: 1px solid var(--outline);
+      --indicator: 2px solid var(--primary);
+      --indicator-left: 3px solid var(--primary);
+
+      /* Spacing scale */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+      background: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    header { position: static !important; }
+
+    button, input, select, textarea {
+      font-family: inherit;
+      font-size: inherit;
+      color: inherit;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    .page-grid {
+      display: grid;
+      gap: var(--space-lg);
+      padding: var(--space-lg);
+      max-width: 1360px;
+      margin: 0 auto;
+      overflow: hidden;
+    }
+    .page-grid * { min-width: 0; }
+
+    /* Header & KPI Strip */
+    .masthead {
+      border-bottom: var(--rule);
+      padding-bottom: var(--space-lg);
+      display: grid;
+      grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+      gap: var(--space-lg);
+      align-items: end;
+    }
+
+    .eyebrow-mono {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--on-surface-variant);
+      margin-bottom: var(--space-xs);
+    }
+
+    .headline {
+      font-family: var(--font-headline);
+      font-size: var(--display-size);
+      font-weight: 300;
+      line-height: 1.2;
+      margin: 0 0 var(--space-sm) 0;
+      letter-spacing: 0;
+    }
+    .headline strong { font-weight: 600; }
+
+    .lede {
+      margin: 0;
+      color: var(--on-surface-variant);
+      max-width: 65ch;
+      font-size: var(--body-size);
+    }
+
+    .kpi-strip {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: var(--space-sm);
+    }
+
+    .kpi-tile {
+      background: var(--surface-container);
+      padding: var(--space-md);
+      border-bottom: 2px solid var(--outline-variant);
+    }
+    .kpi-tile.key-tile {
+      border-bottom: var(--indicator);
+    }
+    .kpi-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      margin-bottom: var(--space-xs);
+    }
+    .kpi-val {
+      font-family: var(--font-label);
+      font-size: 1.5rem;
+      font-weight: 300;
+      line-height: 1.15;
+      color: var(--on-surface);
+    }
+    .kpi-sub {
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      margin-top: var(--space-xs);
+    }
+
+    /* Section Headings */
+    .section-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      border-bottom: var(--rule);
+      padding-bottom: var(--space-sm);
+      margin-bottom: var(--space-md);
+    }
+    .section-title {
+      font-family: var(--font-headline);
+      font-size: var(--headline-size);
+      font-weight: 600;
+      margin: 0;
+      line-height: 1.25;
+    }
+    .section-meta {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+    }
+
+    /* 16-Nibble Matrix (0x0 - 0xF) */
+    .nibble-matrix {
+      display: grid;
+      grid-template-columns: repeat(8, minmax(0, 1fr));
+      gap: var(--space-xs);
+    }
+
+    .nibble-cell {
+      background: var(--surface-container);
+      border: 0;
+      border-bottom: 2px solid transparent;
+      padding: var(--space-sm) var(--space-sm);
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-height: 68px;
+      transition: background-color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out);
+    }
+    .nibble-cell:hover {
+      background: var(--surface-container-high);
+    }
+    .nibble-cell.is-selected {
+      background: var(--primary-container);
+      border-bottom: var(--indicator);
+    }
+    .nibble-cell.is-highlight-0x8 {
+      box-shadow: inset 0 2px 0 var(--data-2);
+    }
+
+    .nibble-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      width: 100%;
+    }
+    .nibble-hex {
+      font-family: var(--font-label);
+      font-weight: 600;
+      font-size: 0.9375rem;
+      color: var(--on-surface);
+    }
+    .nibble-bin {
+      font-family: var(--font-label);
+      font-size: 0.6875rem;
+      color: var(--on-surface-variant);
+    }
+    .nibble-desc {
+      font-size: 0.75rem;
+      color: var(--on-surface);
+      line-height: 1.25;
+      font-weight: 500;
+    }
+    .nibble-count {
+      font-family: var(--font-label);
+      font-size: 0.6875rem;
+      color: var(--on-surface-variant);
+      margin-top: auto;
+    }
+
+    /* Filter Toolbar */
+    .filter-bar {
+      background: var(--surface-container);
+      padding: var(--space-md);
+      display: grid;
+      grid-template-columns: minmax(220px, 1.5fr) minmax(160px, 1fr) minmax(150px, 0.8fr) auto;
+      gap: var(--space-md);
+      align-items: end;
+    }
+
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+    .field-label {
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      font-weight: 500;
+    }
+
+    .carbon-input, .carbon-select {
+      height: 44px;
+      background: var(--background);
+      border: 0;
+      border-bottom: var(--field-rule);
+      border-radius: 0;
+      padding: 0 var(--space-md);
+      width: 100%;
+      transition: background-color var(--dur-micro) var(--ease-out);
+    }
+    .carbon-select {
+      padding-right: var(--space-xl);
+      cursor: pointer;
+    }
+
+    .btn-secondary {
+      height: 44px;
+      padding: 0 var(--space-lg);
+      background: transparent;
+      border: 1px solid var(--primary);
+      color: var(--primary);
+      border-radius: 0;
+      cursor: pointer;
+      font-weight: 500;
+      white-space: nowrap;
+      transition: background-color var(--dur-micro) var(--ease-out);
+    }
+    .btn-secondary:hover {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+
+    .btn-primary {
+      height: 40px;
+      padding: 0 var(--space-lg);
+      background: var(--primary);
+      border: 0;
+      color: var(--on-primary);
+      border-radius: 0;
+      cursor: pointer;
+      font-weight: 500;
+      white-space: nowrap;
+      transition: background-color var(--dur-micro) var(--ease-out);
+    }
+    .btn-primary:hover {
+      background: var(--primary-hover);
+    }
+
+    /* Secondary Filter Row: SREG Flag Chips & Nibble Quick Tag */
+    .subfilter-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-md);
+      padding: var(--space-sm) 0;
+      border-bottom: var(--rule);
+    }
+
+    .flag-filter-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-xs);
+    }
+
+    .flag-chip {
+      min-width: 44px;
+      min-height: 44px;
+      padding: 0 var(--space-sm);
+      background: var(--surface-container);
+      border: 1px solid var(--outline-variant);
+      font-family: var(--font-label);
+      font-size: 0.75rem;
+      cursor: pointer;
+      color: var(--on-surface);
+      transition: background-color var(--dur-micro) var(--ease-out);
+    }
+    .flag-chip:hover { background: var(--surface-container-high); }
+    .flag-chip.is-active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: var(--on-primary);
+    }
+
+    .active-status-text {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+    }
+
+    /* Main Master-Detail Workspace */
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+
+    /* Instruction Table */
+    .table-wrap {
+      border-top: 2px solid var(--on-surface);
+      overflow-x: auto;
+    }
+
+    table.isa-table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 0.875rem;
+    }
+
+    table.isa-table thead th {
+      background: var(--surface-container-high);
+      font-family: var(--font-label);
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--on-surface);
+      padding: var(--space-sm) var(--space-sm);
+      border-bottom: 1px solid var(--outline);
+      white-space: nowrap;
+    }
+
+    table.isa-table tbody tr {
+      border-bottom: var(--rule);
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out);
+    }
+    table.isa-table tbody tr:nth-child(even) {
+      background: var(--surface-container-low);
+    }
+    table.isa-table tbody tr:hover {
+      background: var(--surface-container-high);
+    }
+    table.isa-table tbody tr.is-selected {
+      background: var(--primary-container);
+      box-shadow: inset 3px 0 0 var(--primary);
+    }
+
+    table.isa-table td {
+      padding: var(--space-sm) var(--space-sm);
+      vertical-align: middle;
+    }
+
+    .td-nibble {
+      font-family: var(--font-label);
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .td-mnemonic {
+      font-family: var(--font-label);
+      font-weight: 600;
+      color: var(--on-surface);
+      white-space: nowrap;
+    }
+    .td-flags {
+      font-family: var(--font-label);
+      font-size: 0.75rem;
+      color: var(--on-surface-variant);
+      white-space: nowrap;
+    }
+    .td-cycles {
+      font-family: var(--font-label);
+      text-align: right;
+      white-space: nowrap;
+    }
+
+    /* Detail Inspector */
+    .inspector {
+      background: var(--surface-container);
+      padding: var(--space-lg);
+      border-top: 2px solid var(--primary);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+    }
+
+    .inspector-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: var(--space-sm);
+      border-bottom: var(--rule);
+      padding-bottom: var(--space-md);
+    }
+
+    .inspector-mnemonic {
+      font-family: var(--font-label);
+      font-size: 1.5rem;
+      font-weight: 600;
+      margin: 0;
+      line-height: 1.2;
+    }
+    .inspector-title-zh {
+      font-size: 1rem;
+      font-weight: 600;
+      margin: var(--space-xs) 0 0 0;
+    }
+
+    .tag-pill {
+      display: inline-flex;
+      align-items: center;
+      height: 24px;
+      padding: 0 var(--space-sm);
+      border-radius: var(--rounded-full);
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      font-size: 0.75rem;
+      font-weight: 500;
+      white-space: nowrap;
+    }
+
+    .sub-panel {
+      background: var(--background);
+      padding: var(--space-md);
+      border: var(--rule);
+    }
+
+    .sub-panel-title {
+      font-family: var(--font-label);
+      font-size: 0.75rem;
+      color: var(--on-surface-variant);
+      margin: 0 0 var(--space-sm) 0;
+      font-weight: 600;
+    }
+
+    /* 16-bit Opcode Bit Grid */
+    .bit-grid {
+      display: grid;
+      grid-template-columns: repeat(16, minmax(0, 1fr));
+      gap: 2px;
+      margin-bottom: var(--space-sm);
+    }
+    .bit-cell {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 4px 2px;
+      border-bottom: 2px solid var(--outline-variant);
+      background: var(--surface-container);
+    }
+    .bit-cell.nibble-sep {
+      margin-right: 4px;
+    }
+    .bit-idx {
+      font-family: var(--font-label);
+      font-size: 0.625rem;
+      color: var(--on-surface-variant);
+    }
+    .bit-sym {
+      font-family: var(--font-label);
+      font-size: 0.875rem;
+      font-weight: 600;
+    }
+
+    .bit-type-fixed { background: var(--data-1-bg); border-bottom-color: var(--data-1); color: var(--on-surface); }
+    .bit-type-d { background: var(--data-2-bg); border-bottom-color: var(--data-2); color: var(--on-surface); }
+    .bit-type-r { background: var(--data-3-bg); border-bottom-color: var(--data-3); color: var(--on-surface); }
+    .bit-type-imm { background: var(--data-4-bg); border-bottom-color: var(--data-4); color: var(--on-surface); }
+
+    .bit-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      font-size: 0.75rem;
+      color: var(--on-surface-variant);
+    }
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .legend-swatch {
+      width: 10px;
+      height: 10px;
+      display: inline-block;
+    }
+    .sw-fixed { background: var(--data-1); }
+    .sw-d { background: var(--data-2); }
+    .sw-r { background: var(--data-3); }
+    .sw-imm { background: var(--data-4); }
+
+    /* Interactive Opcode Encoder */
+    .encoder-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+      gap: var(--space-sm);
+      margin-top: var(--space-sm);
+      align-items: end;
+    }
+    .encoder-output {
+      margin-top: var(--space-sm);
+      padding: var(--space-sm) var(--space-md);
+      background: var(--surface-container);
+      border-left: var(--indicator-left);
+      font-family: var(--font-label);
+      font-size: 0.875rem;
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+    }
+
+    /* SREG Strip */
+    .sreg-grid {
+      display: grid;
+      grid-template-columns: repeat(8, minmax(0, 1fr));
+      gap: 4px;
+    }
+    .sreg-cell {
+      background: var(--surface-container);
+      padding: var(--space-xs);
+      text-align: center;
+      border-bottom: 2px solid var(--outline-variant);
+    }
+    .sreg-cell.is-affected {
+      background: var(--primary-container);
+      border-bottom-color: var(--primary);
+    }
+    .sreg-name {
+      font-family: var(--font-label);
+      font-weight: 600;
+      font-size: 0.8125rem;
+    }
+    .sreg-val {
+      font-family: var(--font-label);
+      font-size: 0.75rem;
+      color: var(--on-surface-variant);
+    }
+
+    /* Cycles 4-Core Table */
+    .cycles-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: var(--space-xs);
+    }
+    .cycle-card {
+      background: var(--surface-container);
+      padding: var(--space-sm);
+      border-bottom: 2px solid var(--outline-variant);
+    }
+    .cycle-card.is-current-core {
+      background: var(--primary-container);
+      border-bottom-color: var(--primary);
+    }
+    .cycle-core {
+      font-family: var(--font-label);
+      font-size: 0.75rem;
+      color: var(--on-surface-variant);
+    }
+    .cycle-num {
+      font-family: var(--font-label);
+      font-size: 1.125rem;
+      font-weight: 600;
+    }
+
+    /* Code Block */
+    .code-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: var(--space-xs);
+    }
+    pre.asm-code {
+      margin: 0;
+      background: var(--surface-container);
+      padding: var(--space-md);
+      font-family: var(--font-label);
+      font-size: 0.8125rem;
+      line-height: 1.55;
+      overflow-x: auto;
+      border-left: var(--indicator-left);
+      color: var(--on-surface);
+      white-space: pre;
+    }
+
+    .copy-feedback {
+      font-size: 0.75rem;
+      color: var(--tertiary);
+      font-weight: 500;
+      min-height: 1rem;
+    }
+
+    /* 0x8 Special Focus & Addressing Modes Grid */
+    .deep-dive-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-lg);
+    }
+
+    .focus-card {
+      background: var(--surface-container);
+      padding: var(--space-lg);
+      border-top: 2px solid var(--on-surface);
+    }
+    .focus-card h3 {
+      margin: 0 0 var(--space-sm) 0;
+      font-size: var(--subhead-size);
+      font-weight: 600;
+    }
+
+    .empty-state {
+      padding: var(--space-xl);
+      background: var(--surface-container);
+      text-align: left;
+      border-left: 3px solid var(--warning);
+    }
+
+    footer {
+      border-top: var(--rule);
+      padding-top: var(--space-md);
+      font-size: 0.8125rem;
+      color: var(--on-surface-variant);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+    }
+
+    /* Container & Responsive rules */
+    @media (max-width: 1024px) {
+      .masthead { grid-template-columns: 1fr; }
+      .workspace { grid-template-columns: 1fr; }
+      .nibble-matrix { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+      .deep-dive-grid { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 640px) {
+      .page-grid { padding: var(--space-md); gap: var(--space-md); }
+      .kpi-strip { grid-template-columns: 1fr; }
+      .nibble-matrix { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .filter-bar { grid-template-columns: 1fr; }
+      .bit-grid { grid-template-columns: repeat(8, minmax(0, 1fr)); row-gap: 6px; }
+      .bit-cell.nibble-sep { margin-right: 0; }
+      .cycles-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="page-grid">
+    <!-- Masthead -->
+    <header class="masthead">
+      <div>
+        <div class="eyebrow-mono">AVR® ENHANCED RISC 8-BIT ARCHITECTURE / 16-BIT OPCODE EXPLORER</div>
+        <h1 class="headline">AVR® 8-bit <strong>指令集架構互動參考手冊</strong></h1>
+        <p class="lede">
+          依 16 位元指令操作碼高四位（High Nibble <code>0x0–0xF</code>）與五大功能分組編排。完整收錄 <code>0x8</code>（<code>1000</code>）區段之 Y / Z 指標間接載入儲存與位移定址指令（<code>LD</code>、<code>ST</code>、<code>LDD</code>、<code>STD</code>），並提供即時位元編碼試算、SREG 狀態旗標分析與 AVRe / AVRxm / AVRxt / AVRrc 時脈週期對照。
+        </p>
+      </div>
+      <div class="kpi-strip">
+        <div class="kpi-tile key-tile">
+          <div class="kpi-label">HIGH NIBBLE 空間</div>
+          <div class="kpi-val">0x0–0xF</div>
+          <div class="kpi-sub">16 個四位元高階編碼分區</div>
+        </div>
+        <div class="kpi-tile">
+          <div class="kpi-label">收錄指令條目</div>
+          <div class="kpi-val" id="kpi-total-count">0</div>
+          <div class="kpi-sub">含雙字組 32-bit 擴充指令</div>
+        </div>
+        <div class="kpi-tile">
+          <div class="kpi-label">篩選符合筆數</div>
+          <div class="kpi-val" id="kpi-filtered-count">0</div>
+          <div class="kpi-sub">目前核心：<span id="kpi-core-name">AVRe</span></div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Section 1: 16-Nibble Matrix -->
+    <section aria-labelledby="nibble-heading">
+      <div class="section-head">
+        <h2 class="section-title" id="nibble-heading">16 位元操作碼高四位矩陣（Bits 15..12：0x0 至 0xF）</h2>
+        <span class="section-meta">點選任意高四位區塊即可即時過濾指令清單（0x8 標記為 Y/Z 指標核心區）</span>
+      </div>
+      <div class="nibble-matrix" id="nibble-matrix"></div>
+    </section>
+
+    <!-- Section 2: Search & Filter Controls -->
+    <section aria-label="搜尋與篩選條件">
+      <div class="filter-bar">
+        <div class="field-group">
+          <label class="field-label" for="search-input">搜尋助記符、運算元、中文說明或 Opcode（例如：LDD、0x8、DS(Y+q)）</label>
+          <input class="carbon-input" type="text" id="search-input" placeholder="輸入關鍵字進行即時篩選…" oninput="applyFilters()">
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="group-select">功能分組篩選</label>
+          <select class="carbon-select" id="group-select" onchange="applyFilters()">
+            <option value="ALL">全部功能分組</option>
+            <option value="資料傳輸與定址">資料傳輸與定址（Data Transfer）</option>
+            <option value="算術與邏輯">算術與邏輯（Arithmetic &amp; Logic）</option>
+            <option value="分支與跳躍">分支與跳躍（Branch &amp; Jump）</option>
+            <option value="位元與旗標操作">位元與旗標操作（Bit &amp; SREG）</option>
+            <option value="MCU 控制與系統">MCU 控制與系統（MCU Control）</option>
+          </select>
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="core-select">AVR CPU 核心版本</label>
+          <select class="carbon-select" id="core-select" onchange="onCoreChange()">
+            <option value="AVRe">AVRe（標準增強型，如 ATmega328P）</option>
+            <option value="AVRxm">AVRxm（ATxmega 系列）</option>
+            <option value="AVRxt">AVRxt（新型 megaAVR 0 / tinyAVR）</option>
+            <option value="AVRrc">AVRrc（精簡核心系列）</option>
+          </select>
+        </div>
+        <div>
+          <button type="button" class="btn-secondary" onclick="resetAllFilters()">重設所有條件</button>
+        </div>
+      </div>
+
+      <div class="subfilter-row">
+        <div class="flag-filter-group">
+          <span class="field-label" style="margin-right: var(--space-xs);">篩選受影響之 SREG 旗標：</span>
+          <button type="button" class="flag-chip" data-flag="I" onclick="toggleFlagFilter('I')">I 全域中斷</button>
+          <button type="button" class="flag-chip" data-flag="T" onclick="toggleFlagFilter('T')">T 位元複製</button>
+          <button type="button" class="flag-chip" data-flag="H" onclick="toggleFlagFilter('H')">H 半進位</button>
+          <button type="button" class="flag-chip" data-flag="S" onclick="toggleFlagFilter('S')">S 正負號</button>
+          <button type="button" class="flag-chip" data-flag="V" onclick="toggleFlagFilter('V')">V 溢位</button>
+          <button type="button" class="flag-chip" data-flag="N" onclick="toggleFlagFilter('N')">N 負數</button>
+          <button type="button" class="flag-chip" data-flag="Z" onclick="toggleFlagFilter('Z')">Z 零旗標</button>
+          <button type="button" class="flag-chip" data-flag="C" onclick="toggleFlagFilter('C')">C 進位</button>
+        </div>
+        <div class="active-status-text" id="active-filter-summary">顯示全部 0x0–0xF 指令</div>
+      </div>
+    </section>
+
+    <!-- Section 3: Master-Detail Explorer -->
+    <section aria-labelledby="explorer-heading">
+      <div class="section-head">
+        <h2 class="section-title" id="explorer-heading">指令集總覽與位元結構檢視器</h2>
+        <span class="section-meta">點選左側列表任一指令，右側即時顯示 16 位元 Opcode 排列、編碼試算與組合語言範例</span>
+      </div>
+
+      <div class="workspace">
+        <!-- Left: Instruction Table -->
+        <div>
+          <div class="table-wrap" id="table-container">
+            <table class="isa-table">
+              <thead>
+                <tr>
+                  <th>High Nibble</th>
+                  <th>助記符 / 運算元</th>
+                  <th>功能分組與說明</th>
+                  <th>旗標 (SREG)</th>
+                  <th style="text-align: right;">週期 (<span id="th-core-label">AVRe</span>)</th>
+                </tr>
+              </thead>
+              <tbody id="instruction-tbody"></tbody>
+            </table>
+          </div>
+          <div class="empty-state" id="empty-state" style="display: none;">
+            <strong>查無符合條件的指令</strong>
+            <p style="margin: var(--space-xs) 0 var(--space-md) 0; color: var(--on-surface-variant);">
+              目前的關鍵字、高四位區段、功能分組或旗標條件組合沒有對應項目。請放寬篩選條件或重設檢視。
+            </p>
+            <button type="button" class="btn-primary" onclick="resetAllFilters()">顯示全部指令</button>
+          </div>
+        </div>
+
+        <!-- Right: Detail Inspector -->
+        <aside class="inspector" id="detail-inspector" aria-live="polite">
+          <div class="inspector-head">
+            <div>
+              <div class="eyebrow-mono" id="det-nibble-badge">OPCODE 0x8 (1000)</div>
+              <h3 class="inspector-mnemonic" id="det-mnemonic">LD Rd, Y</h3>
+              <div class="inspector-title-zh" id="det-title-zh">使用 Y 指標間接載入資料空間</div>
+            </div>
+            <span class="tag-pill" id="det-group">資料傳輸與定址</span>
+          </div>
+
+          <div class="sub-panel">
+            <div class="sub-panel-title">操作定義與程式計數器行為（OPERATION &amp; PC）</div>
+            <div style="font-family: var(--font-label); font-size: 0.9375rem; font-weight: 600; margin-bottom: var(--space-xs);" id="det-operation">Rd ← DS(Y)</div>
+            <div style="font-size: 0.875rem; color: var(--on-surface-variant);" id="det-desc">將 Y 指標暫存器（R29:R28）所指向之資料空間（SRAM / I/O）位址內容載入目的暫存器 Rd，Y 指標保持不變。</div>
+            <div style="display: flex; gap: var(--space-md); margin-top: var(--space-sm); font-family: var(--font-label); font-size: 0.75rem; color: var(--on-surface-variant);">
+              <span>字組長度：<strong style="color: var(--on-surface);" id="det-words">1 Word (2 bytes)</strong></span>
+              <span>PC 更新：<strong style="color: var(--on-surface);" id="det-pc">PC ← PC + 1</strong></span>
+              <span>運算元範圍：<strong style="color: var(--on-surface);" id="det-operands">0 ≤ d ≤ 31</strong></span>
+            </div>
+          </div>
+
+          <!-- 16-bit Opcode Bit Layout -->
+          <div class="sub-panel">
+            <div class="sub-panel-title">16-BIT OPCODE 位元排列圖（BIT 15 → BIT 0）</div>
+            <div class="bit-grid" id="det-bit-grid"></div>
+            <div class="bit-legend">
+              <span class="legend-item"><span class="legend-swatch sw-fixed"></span>固定操作碼 (0/1)</span>
+              <span class="legend-item"><span class="legend-swatch sw-d"></span>目的暫存器 Rd (d)</span>
+              <span class="legend-item"><span class="legend-swatch sw-r"></span>來源暫存器 Rr (r)</span>
+              <span class="legend-item"><span class="legend-swatch sw-imm"></span>常數 / 位移 / 位址 (K/k/q/A/b)</span>
+            </div>
+
+            <!-- Interactive Live Machine Code Encoder -->
+            <div style="border-top: var(--rule); margin-top: var(--space-md); padding-top: var(--space-sm);">
+              <div class="sub-panel-title" style="margin-bottom: var(--space-xs);">互動機器碼組譯試算（LIVE OPCODE ENCODER）</div>
+              <div class="encoder-grid" id="encoder-controls"></div>
+              <div class="encoder-output" id="encoder-output">
+                <span>二進位：<strong id="enc-bin">1000 0001 0000 1000</strong></span>
+                <span>16 進位：<strong id="enc-hex">0x8108</strong></span>
+              </div>
+            </div>
+          </div>
+
+          <!-- SREG Status Register -->
+          <div class="sub-panel">
+            <div class="sub-panel-title">狀態暫存器（SREG）影響與布林規則</div>
+            <div class="sreg-grid" id="det-sreg-grid"></div>
+            <div style="font-size: 0.75rem; color: var(--on-surface-variant); margin-top: var(--space-sm);" id="det-sreg-note">
+              此指令不改變任何 SREG 狀態旗標（– 表示未變更）。
+            </div>
+          </div>
+
+          <!-- Execution Cycles -->
+          <div class="sub-panel">
+            <div class="sub-panel-title">各 AVR 核心架構執行時脈週期（CLOCK CYCLES）</div>
+            <div class="cycles-grid" id="det-cycles-grid"></div>
+            <div style="font-size: 0.75rem; color: var(--on-surface-variant); margin-top: var(--space-xs);" id="det-cycles-note">
+              週期數假設存取內部 SRAM；若存取外部 RAM 或 NVM 可能需額外週期。
+            </div>
+          </div>
+
+          <!-- Assembly Code Example -->
+          <div class="sub-panel">
+            <div class="code-header">
+              <span class="sub-panel-title" style="margin: 0;">組合語言範例（繁體中文註解）</span>
+              <button type="button" class="btn-secondary" style="height: 32px; padding: 0 var(--space-sm); font-size: 0.75rem;" onclick="copyExampleCode(this)">複製程式碼</button>
+            </div>
+            <pre class="asm-code" id="det-example"></pre>
+            <div class="copy-feedback" id="copy-feedback"></div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- Section 4: 0x8 Y/Z Pointer Focus & Addressing Modes Reference -->
+    <section aria-labelledby="deepdive-heading">
+      <div class="section-head">
+        <h2 class="section-title" id="deepdive-heading">0x8（1000）指標定址深度解析與 AVR 資料定址模式</h2>
+        <span class="section-meta">解析為何 Y/Z 指標無位移與位移（q=0..31）指令共用 0x8 操作碼空間</span>
+      </div>
+      <div class="deep-dive-grid">
+        <div class="focus-card">
+          <h3>0x8（1000）Y / Z 指標位元編碼差異對照</h3>
+          <p style="font-size: 0.875rem; color: var(--on-surface-variant); margin: 0 0 var(--space-md) 0;">
+            在 AVR 16 位元指令集編碼中，<code>LD Rd, Y</code>、<code>LD Rd, Z</code>、<code>ST Y, Rr</code> 與 <code>ST Z, Rr</code> 實際上是位移量 <code>q = 0</code> 的特例（高四位為 <code>1000</code>）。Bit 9（位元 9）決定載入（<code>0</code>）或儲存（<code>1</code>），Bit 3 決定使用 Z 指標（<code>0</code>）或 Y 指標（<code>1</code>）；當位移量 <code>q ≥ 32</code>（即 <code>q[5] = 1</code>）時，高四位會進位至 <code>0xA</code>（<code>1010</code>）。
+          </p>
+          <div class="table-wrap">
+            <table class="isa-table">
+              <thead>
+                <tr>
+                  <th>指令</th>
+                  <th>Bit 15..12</th>
+                  <th>Bit 9 (R/W)</th>
+                  <th>Bit 3 (Y/Z)</th>
+                  <th>位移 q 範圍</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr onclick="selectById('LD_Z')">
+                  <td class="td-mnemonic">LD Rd, Z</td>
+                  <td class="td-nibble">1000 (0x8)</td>
+                  <td>0 (讀取)</td>
+                  <td>0 (Z = R31:R30)</td>
+                  <td>q = 0</td>
+                </tr>
+                <tr onclick="selectById('LD_Y')">
+                  <td class="td-mnemonic">LD Rd, Y</td>
+                  <td class="td-nibble">1000 (0x8)</td>
+                  <td>0 (讀取)</td>
+                  <td>1 (Y = R29:R28)</td>
+                  <td>q = 0</td>
+                </tr>
+                <tr onclick="selectById('LDD_Z')">
+                  <td class="td-mnemonic">LDD Rd, Z+q</td>
+                  <td class="td-nibble">10q0 (0x8 / 0xA)</td>
+                  <td>0 (讀取)</td>
+                  <td>0 (Z = R31:R30)</td>
+                  <td>0 ≤ q ≤ 63</td>
+                </tr>
+                <tr onclick="selectById('LDD_Y')">
+                  <td class="td-mnemonic">LDD Rd, Y+q</td>
+                  <td class="td-nibble">10q0 (0x8 / 0xA)</td>
+                  <td>0 (讀取)</td>
+                  <td>1 (Y = R29:R28)</td>
+                  <td>0 ≤ q ≤ 63</td>
+                </tr>
+                <tr onclick="selectById('ST_Z')">
+                  <td class="td-mnemonic">ST Z, Rr</td>
+                  <td class="td-nibble">1000 (0x8)</td>
+                  <td>1 (寫入)</td>
+                  <td>0 (Z = R31:R30)</td>
+                  <td>q = 0</td>
+                </tr>
+                <tr onclick="selectById('ST_Y')">
+                  <td class="td-mnemonic">ST Y, Rr</td>
+                  <td class="td-nibble">1000 (0x8)</td>
+                  <td>1 (寫入)</td>
+                  <td>1 (Y = R29:R28)</td>
+                  <td>q = 0</td>
+                </tr>
+                <tr onclick="selectById('STD_Z')">
+                  <td class="td-mnemonic">STD Z+q, Rr</td>
+                  <td class="td-nibble">10q0 (0x8 / 0xA)</td>
+                  <td>1 (寫入)</td>
+                  <td>0 (Z = R31:R30)</td>
+                  <td>0 ≤ q ≤ 63</td>
+                </tr>
+                <tr onclick="selectById('STD_Y')">
+                  <td class="td-mnemonic">STD Y+q, Rr</td>
+                  <td class="td-nibble">10q0 (0x8 / 0xA)</td>
+                  <td>1 (寫入)</td>
+                  <td>1 (Y = R29:R28)</td>
+                  <td>0 ≤ q ≤ 63</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="focus-card">
+          <h3>AVR 五種資料記憶體（SRAM / I/O）定址模式</h3>
+          <p style="font-size: 0.875rem; color: var(--on-surface-variant); margin: 0 0 var(--space-md) 0;">
+            依據 ATmega328/P 資料手冊與 AVR 指令集架構，暫存器檔案 R26–R31 組成三組 16 位元指標（X=R27:R26、Y=R29:R28、Z=R31:R30），支援下列定址模式存取線性資料空間（含 0x20–0x5F I/O 與 0x60–0xFF 延伸 I/O）：
+          </p>
+          <div class="table-wrap">
+            <table class="isa-table">
+              <thead>
+                <tr>
+                  <th>定址模式</th>
+                  <th>代表指令</th>
+                  <th>定址行為說明</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>直接定址</strong></td>
+                  <td class="td-mnemonic">LDS / STS</td>
+                  <td>雙字組指令低 16 位元直接指定完整資料位址（&gt;64KB 搭配 RAMPD）。</td>
+                </tr>
+                <tr>
+                  <td><strong>間接定址</strong></td>
+                  <td class="td-mnemonic">LD / ST (X, Y, Z)</td>
+                  <td>直接以 X、Y 或 Z 指標暫存器內容作為資料空間目標位址。</td>
+                </tr>
+                <tr>
+                  <td><strong>間接後遞增</strong></td>
+                  <td class="td-mnemonic">LD / ST (X+, Y+, Z+)</td>
+                  <td>先存取指標所指位址資料，完成後自動將 16 位元指標加 1。</td>
+                </tr>
+                <tr>
+                  <td><strong>間接前遞減</strong></td>
+                  <td class="td-mnemonic">LD / ST (-X, -Y, -Z)</td>
+                  <td>先將 16 位元指標減 1，再以新指標值進行資料存取（常用於堆疊）。</td>
+                </tr>
+                <tr>
+                  <td><strong>間接位移定址</strong></td>
+                  <td class="td-mnemonic">LDD / STD (Y+q, Z+q)</td>
+                  <td>僅支援 Y 與 Z 指標，存取指標基底位址加上 6-bit 位移 q（0–63）。</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      <span>資料來源：Microchip AVR® Instruction Set Manual (DS40002198A) 與 Atmel ATmega328/328P Datasheet</span>
+      <span>注意：使用 ST Y+/ST -Y 同時操作 R28/R29 或 ST X+/ST -X 操作 R26/R27 為未定義行為；I/O 指令 IN/OUT 位址偏移比資料空間位址少 0x20。</span>
+    </footer>
+  </div>
+
+  <script>
+    // 1. Nibble Metadata (0x0 - 0xF)
+    const NIBBLE_META = [
+      { hex: `0x0`, bin: `0000`, title: `系統/乘法/加減進位`, desc: `NOP, MOVW, MULS, CPC, SBC, ADD` },
+      { hex: `0x1`, bin: `0001`, title: `比較/減法/進位加`, desc: `CPSE, CP, SUB, ADC` },
+      { hex: `0x2`, bin: `0010`, title: `邏輯運算與移動`, desc: `AND, EOR, OR, MOV` },
+      { hex: `0x3`, bin: `0011`, title: `立即數比較`, desc: `CPI Rd, K` },
+      { hex: `0x4`, bin: `0100`, title: `立即數借位減法`, desc: `SBCI Rd, K` },
+      { hex: `0x5`, bin: `0101`, title: `立即數減法`, desc: `SUBI Rd, K` },
+      { hex: `0x6`, bin: `0110`, title: `立即數或 / 設位元`, desc: `ORI / SBR Rd, K` },
+      { hex: `0x7`, bin: `0111`, title: `立即數與 / 清位元`, desc: `ANDI / CBR Rd, K` },
+      { hex: `0x8`, bin: `1000`, title: `Y/Z 間接與位移存取`, desc: `LD/LDD/ST/STD (Y, Z, q=0..31)` },
+      { hex: `0x9`, bin: `1001`, title: `擴充傳輸/堆疊/跳轉`, desc: `X/Y/Z±, LDS/STS, LPM, PUSH/POP, CALL/RET, MUL, SREG` },
+      { hex: `0xA`, bin: `1010`, title: `Y/Z 大位移存取`, desc: `LDD/STD (Y+q, Z+q, q=32..63)` },
+      { hex: `0xB`, bin: `1011`, title: `I/O 空間讀寫`, desc: `IN Rd, A / OUT A, Rr` },
+      { hex: `0xC`, bin: `1100`, title: `相對無條件跳躍`, desc: `RJMP k` },
+      { hex: `0xD`, bin: `1101`, title: `相對副程式呼叫`, desc: `RCALL k` },
+      { hex: `0xE`, bin: `1110`, title: `立即數載入`, desc: `LDI Rd, K / SER Rd` },
+      { hex: `0xF`, bin: `1111`, title: `條件分支與位元測試`, desc: `BRBS, BRBC, BREQ, BRNE, BLD, BST, SBRC, SBRS` }
+    ];
+
+    // 2. Comprehensive AVR Instruction Dataset
+    // Every instruction has: id, nibble, extraNibbles (optional array e.g. ['0xA'] for q>=32),
+    // mnemonic, titleZh, group, operation, desc, words, pc, operands,
+    // bits (16 chars or tokens for bit 15..0), bitTypes ('fixed','d','r','imm'),
+    // encType ('none','rd','rd_rr','rd_k8','rd16_k8','yz_q','io_a_rd','io_a_rr','k12','sreg_b','rd_b'),
+    // fixedMask (base 16-bit pattern for encoder), flags ({I,T,H,S,V,N,Z,C}), flagNote,
+    // cycles ({AVRe, AVRxm, AVRxt, AVRrc}), cycleNote, example
+    const INSTRUCTIONS = [
+      // === 0x0 ===
+      {
+        id: `NOP`, nibble: `0x0`, mnemonic: `NOP`, titleZh: `空指令（無動作）`,
+        group: `MCU 控制與系統`, operation: `無動作`,
+        desc: `執行一個時脈週期的空操作，不改變任何暫存器或狀態旗標，常用於精確時序微調或等待周邊穩定。`,
+        words: `1 Word (2 bytes)`, pc: `PC ← PC + 1`, operands: `無`,
+        bits: [`0`,`0`,`0`,`0`,`0`,`0`,`0`,`0`,`0`,`0`,`0`,`0`,`0`,`0`,`0`,`0`],
+        bitTypes: Array(16).fill(`fixed`),
+        encType: `none`, baseOpcode: 0x0000,
+        flags: {I:`–`,T:`–`,H:`–`,S:`–`,V:`–`,N:`–`,Z:`–`,C:`–`},
+        flagNote: `不影響任何 SREG 旗標。`,
+        cycles: {AVRe:`1`,AVRxm:`1`,AVRxt:`1`,AVRrc:`1`},
+        cycleNote: `所有 AVR 核心皆為單週期執行。`,
+        example: `out  0x18, r16   ; 輸出零至 Port B\nnop              ; 等待一個時脈週期\nout  0x18, r17   ; 輸出新值至 Port B`
+      },
+      {
+        id: `MOVW`, nibble: `0x0`, mnemonic: `MOVW Rd+1:Rd, Rr+1:Rr`, titleZh: `複製暫存器對（16 位元）`,
+        group: `資料傳輸與定址`, operation: `Rd+1:Rd ← Rr+1:Rr`,
+        desc: `單週期內將來源偶數暫存器對（Rr+1:Rr）的 16 位元內容完整複製至目的暫存器對（Rd+1:Rd）。`,
+        words: `1 Word (2 bytes)`, pc: `PC ← PC + 1`, operands: `d, r ∈ {0,2,4,…,30}`,
+        bits: [`0`,`0`,`0`,`0`,`0`,`0`,`0`,`1`,`d`,`d`,`d`,`d`,`r`,`r`,`r`,`r`],
+        bitTypes: [`fixed`,`fixed`,`fixed`,`fixed`,`fixed`,`fixed`,`fixed`,`fixed`,`d`,`d`,`d`,`d`,`r`,`r`,`r`,`r`],
+        encType: `movw`, baseOpcode: 0x0100,
+        flags: {I:`–`,T:`–`,H:`–`,S:`–`,V:`–`,N:`–`,Z:`–`,C:`–`},
+        flagNote: `資料複製不影響任何 SREG 旗標。`,
+        cycles: {AVRe:`1`,AVRxm:`1`,AVRxt:`1`,AVRrc:`N/A`},
+        cycleNote: `精簡核心 AVRrc 不支援 MOVW（部分型號除外）。`,
+        example: `movw r30, r28    ; 將 Y 指標 (R29:R28) 快速複製到 Z 指標 (R31:R30)\nld   r16, Z      ; 透過 Z 指標讀取資料`
+      },
+      {
+        id: `CPC`, nibble: `0x0`, mnemonic: `CPC Rd, Rr`, titleZh: `含進位比較暫存器`,
+        group: `算術與邏輯`, operation: `Rd - Rr - C`,
+        desc: `執行 Rd 減去 Rr 再減去進位旗標 C 的運算，不回存結果，僅依據結果更新狀態旗標，專用於多位元組比較。`,
+        words: `1 Word (2 bytes)`, pc: `PC ← PC + 1`, operands: `0 ≤ d ≤ 31, 0 ≤ r ≤ 31`,
+        bits: [`0`,`0`,`0`,`0`,`0`,`1`,`r`,`d`,`d`,`d`,`d`,`d`,`r`,`r`,`r`,`r`],
+        bitTypes: [`fixed`,`fixed`,`fixed`,`fixed`,`fixed`,`fixed`,`r`,`d`,`d`,`d`,`d`,`d`,`r`,`r`,`r`,`r`],
+        encType: `rd_rr`, baseOpcode: 0x0400,
+        flags: {I:`–`,T:`–`,H:`↔`,S:`N⊕V`,V:`↔`,N:`↔`,Z:`↔`,C:`↔`},
+        flagNote: `僅在前一次結果為 0 且本次結果也為 0 時，Z 才維持 1（Z ← Z ∧ (R=0)）。`,
+        cycles: {AVRe:`1`,AVRxm:`1`,AVRxt:`1`,AVRrc:`1`},
+        cycleNote: `全系列皆為 1 個時脈週期。`,
+        example: `cp   r16, r18    ; 比較 16 位元數值的低位元組\ncpc  r17, r19    ; 含進位比較高位元組\nbrlt lower       ; 若 r17:r16 < r19:r18 則分支`
+      },
+      {
+        id: `SBC`, nibble: `0x0`, mnemonic: `SBC Rd, Rr`, titleZh: `含借位減法`,
+        group: `算術與邏輯`, operation: `Rd ← Rd - Rr - C`,
+        desc: `將目的暫存器 Rd 減去 Rr 與進位/借位旗標 C，結果存回 Rd。適用於 16 位元以上多精度減法的高位元組計算。`,
+        words: `1 Word (2 bytes)`, pc: `PC ← PC + 1`, operands: `0 ≤ d ≤ 31, 0 ≤ r ≤ 31`,
+        bits: [`0`,`0`,`0`,`0`,`1`,`0`,`r`,`d`,`d`,`d`,`d`,`d`,`r`,`r`,`r`,`r`],
+        bitTypes: [`fixed`,`fixed`,`fixed`,`fixed`,`fixed`,`fixed`,`r`,`d`,`d`,`d`,`d`,`d`,`r`,`r`,`r`,`r`],
+        encType: `rd_rr`, baseOpcode: 0x0800,
+        flags: {I:`–`,T:`–`,H:`↔`,S:`N⊕V`,V:`↔`,N:`↔`,Z:`↔`,C:`↔`},
+        flagNote: `更新 H、S、V、N、Z、C 六個算術旗標。`,
+        cycles: {AVRe:`1`,AVRxm:`1`,AVRxt:`1`,AVRrc:`1`},
+        cycleNote: `全系列單週期完成。`,
+        example: `sub  r16, r18    ; 低位元組相減：r16 ← r16 - r18\nsbc  r17, r19    ; 高位元組含借位相減：r17 ← r17 - r19 - C`
+      },
+      {
+        id: `ADD`, nibble: `0x0`, mnemonic: `ADD Rd, Rr`, titleZh: `雙暫存器無進位加法`,
+        group: `算術與邏輯`, operation: `Rd ← Rd + Rr`,
+        desc: `將兩暫存器 Rd 與 Rr 相加（不包含原本的 C 旗標），結果寫回 Rd，並依結果設定半進位 H 與進位 C 等旗標。`,
+        words: `1 Word (2 bytes)`, pc: `PC ← PC + 1`, operands: `0 ≤ d ≤ 31, 0 ≤ r ≤ 31`,
+        bits: [`0`,`0`,`0`,`0`,`1`,`1`,`r`,`d`,`d`,`d`,`d`,`d`,`r`,`r`,`r`,`r`],
+        bitTypes: [`fixed`,`fixed`,`fixed`,`fixed`,`fixed`,`fixed`,`r`,`d`,`d`,`d`,`d`,`d`,`r`,`r`,`r`,`r`],
+        encType: `rd_rr`, baseOpcode: 0x0C00,
+        flags: {I:`–`,T:`–`,H:`↔`,S:`N⊕V`,V:`↔`,N:`↔`,Z:`↔`,C:`↔`},
+        flagNote: `更新 H、S、V、N、Z、C。若 Rd 與 Rr 相同等同於 LSL（左移一位）。`,
+        cycles: {AVRe:`1`,AVRxm:`1`,AVRxt:`1`,AVRrc:`1`},
+        cycleNote: `單週期指令。`,
+        example: `add  r3, r4      ; 將 r4 加到 r3\nbrvs overfl      ; 若發生二補數溢位則跳至 overfl\nnop              ; 未溢位繼續執行`
+      },
+
+      // === 0x1 ===
+      {
+        id: `CPSE`, nibble: `0x1`, mnemonic: `CPSE Rd, Rr`, titleZh: `相等則跳過下一指令`,
+        group: `分支與跳躍`, operation: `if (Rd == Rr) PC ← PC + 2 (或 3)`,
+        desc: `比較 Rd 與 Rr，若兩者相等則跳過緊接在後的下一條指令（若下一指令為 2-word 則跳過 2 個字組）。`,
+        words: `1 Word (2 bytes)`, pc: `PC ← PC + 1 / 2 / 3`, operands: `0 ≤ d ≤ 31, 0 ≤ r ≤ 31`,
+        bits: [`0`,`0`,`0`,`1`,`0`,`0`,`r`,`d`,`d`,`d`,`d`,`d`,`r`,`r`,`r`,`r`],
+        bitTypes: [`fixed`,`fixed`,`fixed`,`fixed`,`fixed`,`fixed`,`r`,`d`,`d`,`d`,`d`,`d`,`r`,`r`,`r`,`r`],
+        encType: `rd_rr`, baseOpcode: 0x1000,
+        flags: {I:`–`,T:`–`,H:`–`,S:`–`,V:`–`,N:`–`,Z:`–`,C:`–`},
+        flagNote: `不更動任何 SREG 旗標。`,
+        cycles: {AVRe:`1 / 2 / 3`,AVRxm:`1 / 2 / 3`,AVRxt:`1 / 2 / 3`,AVRrc:`1 / 2`},
+        cycleNote: `條件不成立 1 週期；跳過單字組指令 2 週期；跳過雙字組指令 3 週期。`,
+        example: `cpse r16, r17    ; 若 r16 == r17 則跳過下一行\nrjmp not_equal   ; 不相等時跳轉\ninc  r18         ; 相等時直接執行此行`
+      },
+      {
+        id: `CP`, nibble: `0x1`, mnemonic: `CP Rd, Rr`, titleZh: `比較兩暫存器`,
+        group: `算術與邏輯`, operation: `Rd - Rr`,
+        desc: `執行 Rd 減去 Rr 並依據差值更新狀態旗標，但不修改 Rd 內容，通常緊接於條件分支指令（如 BREQ、BRLT）之前。`,
+        words: `1 Word (2 bytes)`, pc: `PC ← PC + 1`, operands: `0 ≤ d ≤ 31, 0 ≤ r ≤ 31`,
+        bits: [`0`,`0`,`0`,`1`,`0`,`1`,`r`,`d`,`d`,`d`,`d`,`d`,`r`,`r`,`r`,`r`],
+        bitTypes: [`fixed`,`fixed`,`fixed`,`fixed`,`fixed`,`fixed`,`r`,`d`,`d`,`d`,`d`,`d`,`r`,`r`,`r`,`r`],
+        encType: `rd_rr`, baseOpcode: 0x1400,
+        flags: {I:`–`,T:`–`,H:`↔`,S:`N⊕V`,V:`↔`,N:`↔`,Z:`↔`,C:`↔`},
+        flagNote: `更新 H、S、V、N、Z、C。若 Rd == Rr 則 Z = 1。`,
+        cycles: {AVRe:`1`,AVRxm:`1`,AVRxt:`1`,AVRrc:`1`},
+        cycleNote: `全架構皆為 1 週期。`,
+        example: `cp   r16, r17    ; 比較 r16 與 r17\nbreq is_same     ; 若 Z=1（相等）則分支至 is_same`
+      },
+      {
+        id: `SUB`, nibble: `0x1`, mnemonic: `SUB Rd, Rr`, titleZh: `雙暫存器減法`,
+        group: `算術與邏輯`, operation: `Rd ← Rd - Rr`,
+        desc: `將 Rd 減去 Rr（無借位輸入），差值存回 Rd。`,
+        words: `1 Word (2 bytes)`, pc: `PC ← PC + 1`, operands: `0 ≤ d ≤ 31, 0 ≤ r ≤ 31`,
+        bits: [`0`,`0`,`0`,`1`,`1`,`0`,`r`,`d`,`d`,`d`,`d`,`d`,`r`,`r`,`r`,`r`],
+        bitTypes: [`fixed`,`fixed`,`fixed`,`fixed`,`fixed`,`fixed`,`r`,`d`,`d`,`d`,`d`,`d`,`r`,`r`,`r`,`r`],
+        encType: `rd_rr`, baseOpcode: 0x1800,
+        flags: {I:`–`,T:`–`,H:`↔`,S:`N⊕V`,V:`↔`,N:`↔`,Z:`↔`,C:`↔`},
+        flagNote: `更新 H、S、V、N、Z、C（C=1 表示無號數發生借位）。`,
+        cycles: {AVRe:`1`,AVRxm:`1`,AVRxt:`1`,AVRrc:`1`},
+        cycleNote: `全架構單週期。`,
+        example: `ldi  r16, 0x25   ; r16 = 37\nldi  r17, 0x10   ; r17 = 16\nsub  r16, r17    ; r16 = 0x15 (21)`
+      },
+      {
+        id: `ADC`, nibble: `0x1`, mnemonic: `ADC Rd, Rr`, titleZh: `含進位加法`,
+        group: `算術與邏輯`, operation: `Rd ← Rd + Rr + C`,
+        desc: `將 Rd、Rr 與目前的進位旗標 C 相加，結果寫回 Rd，用於 16 位元與 32 位元多精度加法。`,
+        words: `1 Word (2 bytes)`, pc: `PC ← PC + 1`, operands: `0 ≤ d ≤ 31, 0 ≤ r ≤ 31`,
+        bits: [`0`,`0`,`0`,`1`,`1`,`1`,`r`,`d`,`d`,`d`,`d`,`d`,`r`,`r`,`r`,`r`],
+        bitTypes: [`fixed`,`fixed`,`fixed`,`fixed`,`fixed`,`fixed`,`r`,`d`,`d`,`d`,`d`,`d`,`r`,`r`,`r`,`r`],
+        encType: `rd_rr`, baseOpcode: 0x1C00,
+        flags: {I:`–`,T:`–`,H:`↔`,S:`N⊕V`,V:`↔`,N:`↔`,Z:`↔`,C:`↔`},
+        flagNote: `更新 H、S、V、N、Z、C。若 Rd 與 Rr 相同等同於 ROL（帶進位左旋）。`,
+        cycles: {AVRe:`1`,AVRxm:`1`,AVRxt:`1`,AVRrc:`1`},
+        cycleNote: `全架構單週期。`,
+        example: `add  r16, r18    ; 低位元組相加\nadc  r17, r19    ; 高位元組連同進位 C 相加`
+      },
+
+      // === 0x2 ===
+      {
+        id: `AND`, nibble: `0x2`, mnemonic: `AND Rd, Rr`, titleZh: `位元邏輯及（AND）`,
+        group: `算術與邏輯`, operation: `Rd ← Rd ∧ Rr`,
+        desc: `對暫存器 Rd 與 Rr 執行逐位元邏輯 AND 運算，常用於位元遮罩。亦即 TST Rd（AND Rd, Rd）之基礎編碼。`,
+        words: `1 Word (2 bytes)`, pc: `PC ← PC + 1`, operands: `0 ≤ d ≤ 31, 0 ≤ r ≤ 31`,
+        bits: [`0`,`0`,`1`,`0`,`0`,`0`,`r`,`d`,`d`,`d`,`d`,`d`,`r`,`r`,`r`,`r`],
+        bitTypes: [`fixed`,`fixed`,`fixed`,`fixed`,`fixed`,`fixed`,`r`,`d`,`d`,`d`,`d`,`d`,`r`,`r`,`r`,`r`],
+        encType: `rd_rr`, baseOpcode: 0x2000,
+        flags: {I:`–`,T:`–`,H:`–`,S:`N⊕V`,V:`0`,N:`↔`,Z:`↔`,C:`–`},
+        flagNote: `清除溢位旗標 V ← 0，並依結果更新 S、N、Z。`,
+        cycles: {AVRe:`1`,AVRxm:`1`,AVRxt:`1`,AVRrc:`1`},
+        cycleNote: `全架構單週期。`,
+        example: `and  r16, r17    ; 進行位元遮罩\ntst  r16         ; 等價於 and r16, r16，測試是否為零或負數`
+      },
+      {
+        id: `EOR`, nibble: `0x2`, mnemonic: `EOR Rd, Rr`, titleZh: `位元互斥或（XOR）`,
+        group: `算術與邏輯`, operation: `Rd ← Rd ⊕ Rr`,
+        desc: `對 Rd 與 Rr 執行逐位元互斥或運算。當 Rd 與 Rr 為同一暫存器時即為 CLR Rd（清零暫存器）。`,
+        words: `1 Word (2 bytes)`, pc: `PC ← PC + 1`, operands: `0 ≤ d ≤ 31, 0 ≤ r ≤ 31`,
+        bits: [`0`,`0`,`1`,`0`,`0`,`1`,`r`,`d`,`d`,`d`,`d`,`d`,`r`,`r`,`r`,`r`],
+        bitTypes: [`fixed`,`fixed`,`fixed`,`fixed`,`fixed`,`fixed`,`r`,`d`,`d`,`d`,`d`,`d`,`r`,`r`,`r`,`r`],
+        encType: `rd_rr`, baseOpcode: 0x2400,
+        flags: {I:`–`,T:`–`,H:`–`,S:`N⊕V`,V:`0`,N:`↔`,Z:`↔`,C:`–`},
+        flagNote: `V ← 0，更新 S、N、Z。CLR Rd 會將 Z 設為 1。`,
+        cycles: {AVRe:`1`,AVRxm:`1`,AVRxt:`1`,AVRrc:`1`},
+        cycleNote: `全架構單週期。`,
+        example: `clr  r29         ; 等價於 eor r29, r29，將 Y 高位元組歸零\neor  r16, r17    ; 翻轉 r17 中為 1 的對應位元`
+      },
+      {
+        id: `OR`, nibble: `0x2`, mnemonic: `OR Rd, Rr`, titleZh: `位元邏輯或（OR）`,
+        group: `算術與邏輯`, operation: `Rd ← Rd ∨ Rr`,
+        desc: `對暫存器 Rd 與 Rr 執行逐位元邏輯 OR 運算，常用於將特定位元設為 1 或合併位元欄位。`,
+        words: `1 Word (2 bytes)`, pc: `PC ← PC + 1`, operands: `0 ≤ d ≤ 31, 0 ≤ r ≤ 31`,
+        bits: [`0`,`0`,`1`,`0`,`1`,`0`,`r`,`d`,`d`,`d`,`d`,`d`,`r`,`r`,`r`,`r`],
+        bitTypes: [`fixed`,`fixed`,`fixed`,`fixed`,`fixed`,`fixed`,`r`,`d`,`d`,`d`,`d`,`d`,`r`,`r`,`r`,`r`],
+        encType: `rd_rr`, baseOpcode: 0x2800,
+        flags: {I:`–`,T:`–`,H:`–`,S:`N⊕V`,V:`0`,N:`↔`,Z:`↔`,C:`–`},
+        flagNote: `V ← 0，更新 S、N、Z。`,
+        cycles: {AVRe:`1`,AVRxm:`1`,AVRxt:`1`,AVRrc:`1`},
+        cycleNote: `全架構單週期。`,
+        example: `or   r16, r17    ; 將 r17 的位元合併入 r16\nbreq all_zero    ; 若結果為零則分支`
+      },
+      {
+        id: `MOV`, nibble: `0x2`, mnemonic: `MOV Rd, Rr`, titleZh: `暫存器資料複製`,
+        group: `資料傳輸與定址`, operation: `Rd ← Rr`,
+        desc: `將來源暫存器 Rr 的 8 位元內容複製至目的暫存器 Rd，Rr 本身內容保持不變。`,
+        words: `1 Word (2 bytes)`, pc: `PC ← PC + 1`, operands: `0 ≤ d ≤ 31, 0 ≤ r ≤ 31`,
+        bits: [`0`,`0`,`1`,`0`,`1`,`1`,`r`,`d`,`d`,`d`,`d`,`d`,`r`,`r`,`r`,`r`],
+        bitTypes: [`fixed`,`fixed`,`fixed`,`fixed`,`fixed`,`fixed`,`r`,`d`,`d`,`d`,`d`,`d`,`r`,`r`,`r`,`r`],
+        encType: `rd_rr`, baseOpcode: 0x2C00,
+        flags: {I:`–`,T:`–`,H:`–`,S:`–`,V:`–`,N:`–`,Z:`–`,C:`–`},
+        flagNote: `不影響任何 SREG 旗標。`,
+        cycles: {AVRe:`1`,AVRxm:`1`,AVRxt:`1`,AVRrc:`1`},
+        cycleNote: `全架構單週期。`,
+        example: `mov  r0, r16     ; 將工作暫存器 r16 備份至 r0`
+      },
+
+      // === 0x3 ===
+      {
+        id: `CPI`, nibble: `0x3`, mnemonic: `CPI Rd, K`, titleZh: `與立即數比較`,
+        group: `算術與邏輯`, operation: `Rd - K`,
+        desc: `將高階暫存器 Rd（R16–R31）減去 8 位元常數 K 以更新 SREG 旗標，但不修改 Rd 之數值。`,
+        words: `1 Word (2 bytes)`, pc: `PC ← PC + 1`, operands: `16 ≤ d ≤ 31, 0 ≤ K ≤ 255`,
+        bits: [`0`,`0`,`1`,`1`,`K`,`K`,`K`,`K`,`d`,`d`,`d`,`d`,`K`,`K`,`K`,`K`],
+        bitTypes: [`fixed`,`fixed`,`fixed`,`fixed`,`imm`,`imm`,`imm`,`imm`,`d`,`d`,`d`,`d`,`imm`,`imm`,`imm`,`imm`],
+        encType: `rd16_k8`, baseOpcode: 0x3000,
+        flags: {I:`–`,T:`–`,H:`↔`,S:`N⊕V`,V:`↔`,N:`↔`,Z:`↔`,C:`↔`},
+        flagNote: `僅支援 R16–R31；更新 H、S、V、N、Z、C。`,
+        cycles: {AVRe:`1`,AVRxm:`1`,AVRxt:`1`,AVRrc:`1`},
+        cycleNote: `全架構單週期。`,
+        example: `cpi  r16, 0x0A   ; 檢查 r16 是否等於 10\nbreq matched     ; 若相等（Z=1）則分支`
+      },
+
+      // === 0x4 ===
+      {
+        id: `SBCI`, nibble: `0x4`, mnemonic: `SBCI Rd, K`, titleZh: `含借位減去立即數`,
+        group: `算術與邏輯`, operation: `Rd ← Rd - K - C`,
+        desc: `將高階暫存器 Rd（R16–R31）減去 8 位元常數 K 與借位旗標 C，結果寫回 Rd。`,
+        words: `1 Word (2 bytes)`, pc: `PC ← PC + 1`, operands: `16 ≤ d ≤ 31, 0 ≤ K ≤ 255`,
+        bits: [`0`,`1`,`0`,`0`,`K`,`K`,`K`,`K`,`d`,`d`,`d`,`d`,`K`,`K`,`K`,`K`],
+        bitTypes: [`fixed`,`fixed`,`fixed`,`fixed`,`imm`,`imm`,`imm`,`imm`,`d`,`d`,`d`,`d`,`imm`,`imm`,`imm`,`imm`],
+        encType: `rd16_k8`, baseOpcode: 0x4000,
+        flags: {I:`–`,T:`–`,H:`↔`,S:`N⊕V`,V:`↔`,N:`↔`,Z:`↔`,C:`↔`},
+        flagNote: `Z ← Z ∧ (結果=0)，適合作為 16 位元減常數的高位元組指令。`,
+        cycles: {AVRe:`1`,AVRxm:`1`,AVRxt:`1`,AVRrc:`1`},
+        cycleNote: `全架構單週期。`,
+        example: `subi r24, 0x10   ; 16 位元數值 r25:r24 減 0x0110（低位元組）\nsbci r25, 0x01   ; 高位元組含借位減 0x01`
+      },
+
+      // === 0x5 ===
+      {
+        id: `SUBI`, nibble: `0x5`, mnemonic: `SUBI Rd, K`, titleZh: `減去立即數`,
+        group: `算術與邏輯`, operation: `Rd ← Rd - K`,
+        desc: `將高階暫存器 Rd（R16–R31）減去 8 位元常數 K，結果存回 Rd。AVR 沒有 ADDI 指令，常以 SUBI Rd, -K 達成立即數加法。`,
+        words: `1 Word (2 bytes)`, pc: `PC ← PC + 1`, operands: `16 ≤ d ≤ 31, 0 ≤ K ≤ 255`,
+        bits: [`0`,`1`,`0`,`1`,`K`,`K`,`K`,`K`,`d`,`d`,`d`,`d`,`K`,`K`,`K`,`K`],
+        bitTypes: [`fixed`,`fixed`,`fixed`,`fixed`,`imm`,`imm`,`imm`,`imm`,`d`,`d`,`d`,`d`,`imm`,`imm`,`imm`,`imm`],
+        encType: `rd16_k8`, baseOpcode: 0x5000,
+        flags: {I:`–`,T:`–`,H:`↔`,S:`N⊕V`,V:`↔`,N:`↔`,Z:`↔`,C:`↔`},
+        flagNote: `更新 H、S、V、N、Z、C。`,
+        cycles: {AVRe:`1`,AVRxm:`1`,AVRxt:`1`,AVRrc:`1`},
+        cycleNote: `全架構單週期。`,
+        example: `subi r16, 0x05   ; r16 ← r16 - 5\nsubi r17, 0xFF   ; 等效於 r17 + 1（注意 C 旗標為反向邏輯）`
+      },
+
+      // === 0x6 ===
+      {
+        id: `ORI`, nibble: `0x6`, mnemonic: `ORI Rd, K (SBR)`, titleZh: `與立即數進行或運算／設定位元`,
+        group: `算術與邏輯`, operation: `Rd ← Rd ∨ K`,
+        desc: `將 Rd（R16–R31）與 8 位元常數 K 進行邏輯 OR，將 K 中為 1 的位元設為 1。組譯器別名 SBR Rd, K 共用相同操作碼。`,
+        words: `1 Word (2 bytes)`, pc: `PC ← PC + 1`, operands: `16 ≤ d ≤ 31, 0 ≤ K ≤ 255`,
+        bits: [`0`,`1`,`1`,`0`,`K`,`K`,`K`,`K`,`d`,`d`,`d`,`d`,`K`,`K`,`K`,`K`],
+        bitTypes: [`fixed`,`fixed`,`fixed`,`fixed`,`imm`,`imm`,`imm`,`imm`,`d`,`d`,`d`,`d`,`imm`,`imm`,`imm`,`imm`],
+        encType: `rd16_k8`, baseOpcode: 0x6000,
+        flags: {I:`–`,T:`–`,H:`–`,S:`N⊕V`,V:`0`,N:`↔`,Z:`↔`,C:`–`},
+        flagNote: `V ← 0，更新 S、N、Z。`,
+        cycles: {AVRe:`1`,AVRxm:`1`,AVRxt:`1`,AVRrc:`1`},
+        cycleNote: `全架構單週期。`,
+        example: `ori  r16, 0x0F   ; 將 r16 低四位元全部設為 1\nsbr  r16, (1<<7) ; SBR 別名：設定第 7 位元`
+      },
+
+      // === 0x7 ===
+      {
+        id: `ANDI`, nibble: `0x7`, mnemonic: `ANDI Rd, K (CBR)`, titleZh: `與立即數進行及運算／清除位元`,
+        group: `算術與邏輯`, operation: `Rd ← Rd ∧ K`,
+        desc: `將 Rd（R16–R31）與 8 位元常數 K 執行邏輯 AND。組譯器別名 CBR Rd, K 會自動將 K 取補數（0xFF - K）後編碼為 ANDI。`,
+        words: `1 Word (2 bytes)`, pc: `PC ← PC + 1`, operands: `16 ≤ d ≤ 31, 0 ≤ K ≤ 255`,
+        bits: [`0`,`1`,`1`,`1`,`K`,`K`,`K`,`K`,`d`,`d`,`d`,`d`,`K`,`K`,`K`,`K`],
+        bitTypes: [`fixed`,`fixed`,`fixed`,`fixed`,`imm`,`imm`,`imm`,`imm`,`d`,`d`,`d`,`d`,`imm`,`imm`,`imm`,`imm`],
+        encType: `rd16_k8`, baseOpcode: 0x7000,
+        flags: {I:`–`,T:`–`,H:`–`,S:`N⊕V`,V:`0`,N:`↔`,Z:`↔`,C:`–`},
+        flagNote: `V ← 0，更新 S、N、Z。`,
+        cycles: {AVRe:`1`,AVRxm:`1`,AVRxt:`1`,AVRrc:`1`},
+        cycleNote: `全架構單週期。`,
+        example: `andi r16, 0x0F   ; 保留 r16 低 4 位元，清除高 4 位元\ncbr  r16, 0x03   ; CBR 別名：清除 bit 0 與 bit 1（等價於 andi r16, 0xFC）`
+      },
+
+      // === 0x8 (1000): Y and Z Indirect & Displacement Load/Store ===
+      {
+        id: `LD_Y`, nibble: `0x8`, mnemonic: `LD Rd, Y`, titleZh: `使用 Y 指標間接載入`,
+        group: `資料傳輸與定址`, operation: `Rd ← DS(Y)`,
+        desc: `透過 16 位元 Y 指標（R29:R28）自資料空間（SRAM 或 I/O 映射區）讀取 1 位元組至目的暫存器 Rd，Y 指標保持不變。在 16-bit 編碼上為 LDD Rd, Y+0（Bit 15..12 = 1000，Bit 3 = 1）。`,
+        words: `1 Word (2 bytes)`, pc: `PC ← PC + 1`, operands: `0 ≤ d ≤ 31`,
+        bits: [`1`,`0`,`0`,`0`,`0`,`0`,`0`,`d`,`d`,`d`,`d`,`d`,`1`,`0`,`0`,`0`],
+        bitTypes: [`fixed`,`fixed`,`fixed`,`fixed`,`fixed`,`fixed`,`fixed`,`d`,`d`,`d`,`d`,`d`,`fixed`,`fixed`,`fixed`,`fixed`],
+        encType: `rd`, baseOpcode: 0x8008,
+        flags: {I:`–`,T:`–`,H:`–`,S:`–`,V:`–`,N:`–`,Z:`–`,C:`–`},
+        flagNote: `資料載入指令不影響任何 SREG 旗標。`,
+        cycles: {AVRe:`2`,AVRxm:`2`,AVRxt:`2`,AVRrc:`1 / 2`},
+        cycleNote: `AVRe/AVRxm/AVRxt 存取內部 SRAM 皆為 2 週期；AVRxt 存取 NVM 需加額外週期。`,
+        example: `clr  r29         ; 清除 Y 指標高位元組 YH\nldi  r28, 0x60   ; 設定 Y 指標低位元組 YL = 0x60\nld   r16, Y      ; 自資料位址 0x0060 讀取資料至 r16`
+      },
+      {
+        id: `LD_Z`, nibble: `0x8`, mnemonic: `LD Rd, Z`, titleZh: `使用 Z 指標間接載入`,
+        group: `資料傳輸與定址`, operation: `Rd ← DS(Z)`,
+        desc: `透過 16 位元 Z 指標（R31:R30）自資料空間（SRAM 或 I/O 映射區）讀取 1 位元組至 Rd，Z 指標不變。在 16-bit 編碼上為 LDD Rd, Z+0（Bit 15..12 = 1000，Bit 3 = 0）。`,
+        words: `1 Word (2 bytes)`, pc: `PC ← PC + 1`, operands: `0 ≤ d ≤ 31`,
+        bits: [`1`,`0`,`0`,`0`,`0`,`0`,`0`,`d`,`d`,`d`,`d`,`d`,`0`,`0`,`0`,`0`],
+        bitTypes: [`fixed`,`fixed`,`fixed`,`fixed`,`fixed`,`fixed`,`fixed`,`d`,`d`,`d`,`d`,`d`,`fixed`,`fixed`,`fixed`,`fixed`],
+        encType: `rd`, baseOpcode: 0x8000,
+        flags: {I:`–`,T:`–`,H:`–`,S:`–`,V:`–`,N:`–`,Z:`–`,C:`–`},
+        flagNote: `不影響任何 SREG 旗標。`,
+        cycles: {AVRe:`2`,AVRxm:`2`,AVRxt:`2`,AVRrc:`1 / 2`},
+        cycleNote: `存取內部 SRAM 為 2 週期（AVRe/AVRxm/AVRxt）。`,
+        example: `ldi  r31, 0x01   ; 設定 ZH = 0x01\nldi  r30, 0x20   ; 設定 ZL = 0x20（Z = 0x0120）\nld   r2, Z       ; 讀取 SRAM 0x0120 至 r2`
+      },
+      {
+        id: `LDD_Y`, nibble: `0x8`, extraNibbles: [`0xA`], mnemonic: `LDD Rd, Y+q`, titleZh: `使用 Y 指標加上位移量間接載入`,
+        group: `資料傳輸與定址`, operation: `Rd ← DS(Y + q)`,
+        desc: `讀取位址 (Y + q) 的資料空間內容至 Rd，Y 指標本身不會改變。當位移量 0 ≤ q ≤ 31（q[5]=0）時高四位為 0x8（1000）；當 32 ≤ q ≤ 63（q[5]=1）時高四位為 0xA（1010）。`,
+        words: `1 Word (2 bytes)`, pc: `PC ← PC + 1`, operands: `0 ≤ d ≤ 31, 0 ≤ q ≤ 63`,
+        bits: [`1`,`0`,`q`,`0`,`q`,`q`,`0`,`d`,`d`,`d`,`d`,`d`,`1`,`q`,`q`,`q`],
+        bitTypes: [`fixed`,`fixed`,`imm`,`fixed`,`imm`,`imm`,`fixed`,`d`,`d`,`d`,`d`,`d`,`fixed`,`imm`,`imm`,`imm`],
+        encType: `yz_q`, baseOpcode: 0x8008,
+        flags: {I:`–`,T:`–`,H:`–`,S:`–`,V:`–`,N:`–`,Z:`–`,C:`–`},
+        flagNote: `不影響任何 SREG 旗標。常用於存取 C 語言堆疊框架區域變數或結構體欄位。`,
+        cycles: {AVRe:`2`,AVRxm:`3`,AVRxt:`2`,AVRrc:`N/A`},
+        cycleNote: `AVRe/AVRxt 為 2 週期，AVRxm 為 3 週期；AVRrc 不支援位移定址。`,
+        example: `clr  r29         ; 設定 Y = 0x0062\nldi  r28, 0x62\nldd  r4, Y+2     ; 載入位址 0x0064 資料至 r4（Y 仍維持 0x0062）`
+      },
+      {
+        id: `LDD_Z`, nibble: `0x8`, extraNibbles: [`0xA`], mnemonic: `LDD Rd, Z+q`, titleZh: `使用 Z 指標加上位移量間接載入`,
+        group: `資料傳輸與定址`, operation: `Rd ← DS(Z + q)`,
+        desc: `讀取位址 (Z + q) 的資料空間內容至 Rd，Z 指標保持不變。當 0 ≤ q ≤ 31 時高四位為 0x8（1000），當 32 ≤ q ≤ 63 時高四位為 0xA（1010）。`,
+        words: `1 Word (2 bytes)`, pc: `PC ← PC + 1`, operands: `0 ≤ d ≤ 31, 0 ≤ q ≤ 63`,
+        bits: [`1`,`0`,`q`,`0`,`q`,`q`,`0`,`d`,`d`,`d`,`d`,`d`,`0`,`q`,`q`,`q`],
+        bitTypes: [`fixed`,`fixed`,`imm`,`fixed`,`imm`,`imm`,`fixed`,`d`,`d`,`d`,`d`,`d`,`fixed`,`imm`,`imm`,`imm`],
+        encType: `yz_q`, baseOpcode: 0x8000,
+        flags: {I:`–`,T:`–`,H:`–`,S:`–`,V:`–`,N:`–`,Z:`–`,C:`–`},
+        flagNote: `不影響任何 SREG 旗標。`,
+        cycles: {AVRe:`2`,AVRxm:`3`,AVRxt:`2`,AVRrc:`N/A`},
+        cycleNote: `AVRe/AVRxt 為 2 週期，AVRxm 為 3 週期；AVRrc 不支援。`,
+        example: `ldi  r31, 0x01   ; Z 指向結構體基底位址 0x0100\nldi  r30, 0x00\nldd  r16, Z+4    ; 讀取結構體第 4 個位元組欄位`
+      },
+      {
+        id: `ST_Y`, nibble: `0x8`, mnemonic: `ST Y, Rr`, titleZh: `使用 Y 指標間接儲存`,
+        group: `資料傳輸與定址`, operation: `DS(Y) ← Rr`,
+        desc: `將來源暫存器 Rr 之 8 位元內容寫入 Y 指標（R29:R28）所指向之資料空間位址，Y 指標保持不變。編碼上為 STD Y+0, Rr（Bit 15..12 = 1000，Bit 9 = 1，Bit 3 = 1）。`,
+        words: `1 Word (2 bytes)`, pc: `PC ← PC + 1`, operands: `0 ≤ r ≤ 31`,
+        bits: [`1`,`0`,`0`,`0`,`0`,`0`,`1`,`r`,`r`,`r`,`r`,`r`,`1`,`0`,`0`,`0`],
+        bitTypes: [`fixed`,`fixed`,`fixed`,`fixed`,`fixed`,`fixed`,`fixed`,`r`,`r`,`r`,`r`,`r`,`fixed`,`fixed`,`fixed`,`fixed`],
+        encType: `rr_at_d`, baseOpcode: 0x8208,
+        flags: {I:`–`,T:`–`,H:`–`,S:`–`,V:`–`,N:`–`,Z:`–`,C:`–`},
+        flagNote: `不影響任何 SREG 旗標。`,
+        cycles: {AVRe:`2`,AVRxm:`1`,AVRxt:`1`,AVRrc:`1`},
+        cycleNote: `AVRe 需 2 週期；AVRxm、AVRxt 與 AVRrc 僅需 1 週期。`,
+        example: `ldi  r29, 0x01   ; 設定 Y = 0x0150\nldi  r28, 0x50\nldi  r16, 0xAA\nst   Y, r16      ; 將 0xAA 寫入資料空間 0x0150`
+      },
+      {
+        id: `ST_Z`, nibble: `0x8`, mnemonic: `ST Z, Rr`, titleZh: `使用 Z 指標間接儲存`,
+        group: `資料傳輸與定址`, operation: `DS(Z) ← Rr`,
+        desc: `將來源暫存器 Rr 寫入 Z 指標（R31:R30）所指向之資料空間位址，Z 指標不變。編碼上為 STD Z+0, Rr（Bit 15..12 = 1000，Bit 9 = 1，Bit 3 = 0）。`,
+        words: `1 Word (2 bytes)`, pc: `PC ← PC + 1`, operands: `0 ≤ r ≤ 31`,
+        bits: [`1`,`0`,`0`,`0`,`0`,`0`,`1`,`r`,`r`,`r`,`r`,`r`,`0`,`0`,`0`,`0`],
+        bitTypes: [`fixed`,`fixed`,`fixed`,`fixed`,`fixed`,`fixed`,`fixed`,`r`,`r`,`r`,`r`,`r`,`fixed`,`fixed`,`fixed`,`fixed`],
+        encType: `rr_at_d`, baseOpcode: 0x8200,
+        flags: {I:`–`,T:`–`,H:`–`,S:`–`,V:`–`,N:`–`,Z:`–`,C:`–`},
+        flagNote: `不影響任何 SREG 旗標。`,
+        cycles: {AVRe:`2`,AVRxm:`1`,AVRxt:`1`,AVRrc:`1`},
+        cycleNote: `AVRe 為 2 週期；AVRxm/AVRxt/AVRrc 為 1 週期。`,
+        example: `clr  r31         ; 設定 Z 指向擴充 I/O 暫存器 0x0084 (TCNT1L)\nldi  r30, 0x84\nst   Z, r16      ; 將 r16 寫入 0x0084`
+      },
+      {
+        id: `STD_Y`, nibble: `0x8`, extraNibbles: [`0xA`], mnemonic: `STD Y+q, Rr`, titleZh: `使用 Y 指標加上位移量間接儲存`,
+        group: `資料傳輸與定址`, operation: `DS(Y + q) ← Rr`,
+        desc: `將來源暫存器 Rr 寫入資料空間位址 (Y + q)，Y 指標維持不變。0 ≤ q ≤ 31 位於 0x8（1000）區段；32 ≤ q ≤ 63 位於 0xA（1010）區段。`,
+        words: `1 Word (2 bytes)`, pc: `PC ← PC + 1`, operands: `0 ≤ r ≤ 31, 0 ≤ q ≤ 63`,
+        bits: [`1`,`0`,`q`,`0`,`q`,`q`,`1`,`r`,`r`,`r`,`r`,`r`,`1`,`q`,`q`,`q`],
+        bitTypes: [`fixed`,`fixed`,`imm`,`fixed`,`imm`,`imm`,`fixed`,`r`,`r`,`r`,`r`,`r`,`fixed`,`imm`,`imm`,`imm`],
+        encType: `yz_q_rr`, baseOpcode: 0x8208,
+        flags: {I:`–`,T:`–`,H:`–`,S:`–`,V:`–`,N:`–`,Z:`–`,C:`–`},
+        flagNote: `不影響任何 SREG 旗標。`,
+        cycles: {AVRe:`2`,AVRxm:`2`,AVRxt:`1`,AVRrc:`N/A`},
+        cycleNote: `AVRe 與 AVRxm 為 2 週期，AVRxt 僅需 1 週期；AVRrc 不支援。`,
+        example: `ldi  r16, 0x55\nstd  Y+8, r16    ; 將 0x55 寫入 Y 基底位址偏移 +8 之欄位`
+      },
+      {
+        id: `STD_Z`, nibble: `0x8`, extraNibbles: [`0xA`], mnemonic: `STD Z+q, Rr`, titleZh: `使用 Z 指標加上位移量間接儲存`,
+        group: `資料傳輸與定址`, operation: `DS(Z + q) ← Rr`,
+        desc: `將 Rr 寫入資料空間位址 (Z + q)，Z 指標維持不變。0 ≤ q ≤ 31 位於 0x8（1000）；32 ≤ q ≤ 63 位於 0xA（1010）。`,
+        words: `1 Word (2 bytes)`, pc: `PC ← PC + 1`, operands: `0 ≤ r ≤ 31, 0 ≤ q ≤ 63`,
+        bits: [`1`,`0`,`q`,`0`,`q`,`q`,`1`,`r`,`r`,`r`,`r`,`r`,`0`,`q`,`q`,`q`],
+        bitTypes: [`fixed`,`fixed`,`imm`,`fixed`,`imm`,`imm`,`fixed`,`r`,`r`,`r`,`r`,`r`,`fixed`,`imm`,`imm`,`imm`],
+        encType: `yz_q_rr`, baseOpcode: 0x8200,
+        flags: {I:`–`,T:`–`,H:`–`,S:`–`,V:`–`,N:`–`,Z:`–`,C:`–`},
+        flagNote: `不影響任何 SREG 旗標。`,
+        cycles: {AVRe:`2`,AVRxm:`2`,AVRxt:`1`,AVRrc:`N/A`},
+        cycleNote: `AVRe 與 AVRxm 為 2 週期，AVRxt 為 1 週期；AVRrc 不支援。`,
+        example: `ldi  r17, 0x01\nstd  Z+3, r17    ; 將 0x01 寫入 Z+3 位址`
+      },
+
+      // === 0x9 ===
+      {
+        id: `LDS`, nibble: `0x9`, mnemonic: `LDS Rd, k`, titleZh: `直接自資料空間載入（32-bit）`,
+        group: `資料傳輸與定址`, operation: `Rd ← DS(k)`,
+        desc: `雙字組指令：第二個字組包含完整 16 位元資料空間位址 k（0x0000–0xFFFF），可存取全部 SRAM 與擴充 I/O 空間（大於 64KB 搭配 RAMPD）。`,
+        words: `2 Words (4 bytes)`, pc: `PC ← PC + 2`, operands: `0 ≤ d ≤ 31, 0 ≤ k ≤ 65535`,
+        bits: [`1`,`0`,`0`,`1`,`0`,`0`,`0`,`d`,`d`,`d`,`d`,`d`,`0`,`0`,`0`,`0`],
+        bitTypes: [`fixed`,`fixed`,`fixed`,`fixed`,`fixed`,`fixed`,`fixed`,`d`,`d`,`d`,`d`,`d`,`fixed`,`fixed`,`fixed`,`fixed`],
+        encType: `rd`, baseOpcode: 0x9000,
+        flags: {I:`–`,T:`–`,H:`–`,S:`–`,V:`–`,N:`–`,Z:`–`,C:`–`},
+        flagNote: `不影響任何 SREG 旗標（註：AVRrc 另有 16-bit 單字組 LDS）。`,
+        cycles: {AVRe:`2`,AVRxm:`2`,AVRxt:`2`,AVRrc:`1`},
+        cycleNote: `存取內部 SRAM 為 2 週期；AVRrc 16-bit 版為 1 週期。`,
+        example: `lds  r16, 0x0084 ; 直接讀取延伸 I/O 暫存器 TCNT1L (0x84) 至 r16`
+      },
+      {
+        id: `LD_Y_POST`, nibble: `0x9`, mnemonic: `LD Rd, Y+`, titleZh: `Y 指標間接載入並後遞增`,
+        group: `資料傳輸與定址`, operation: `Rd ← DS(Y), Y ← Y + 1`,
+        desc: `自 Y 指標指向位址載入 1 位元組至 Rd，完成後將 16 位元 Y 指標自動加 1。常用於迴圈循序讀取陣列。`,
+        words: `1 Word (2 bytes)`, pc: `PC ← PC + 1`, operands: `0 ≤ d ≤ 31`,
+        bits: [`1`,`0`,`0`,`1`,`0`,`0`,`0`,`d`,`d`,`d`,`d`,`d`,`1`,`0`,`0`,`1`],
+        bitTypes: [`fixed`,`fixed`,`fixed`,`fixed`,`fixed`,`fixed`,`fixed`,`d`,`d`,`d`,`d`,`d`,`fixed`,`fixed`,`fixed`,`fixed`],
+        encType: `rd`, baseOpcode: 0x9009,
+        flags: {I:`–`,T:`–`,H:`–`,S:`–`,V:`–`,N:`–`,Z:`–`,C:`–`},
+        flagNote: `不影響 SREG。不可使用 r28/r29 作為目的 Rd（行為未定義）。`,
+        cycles: {AVRe:`2`,AVRxm:`2`,AVRxt:`2`,AVRrc:`2 / 3`},
+        cycleNote: `AVRe/AVRxm/AVRxt 為 2 週期。`,
+        example: `ldi  r28, 0x60\nclr  r29\nld   r0, Y+      ; 讀取 0x0060 至 r0，之後 Y 變為 0x0061\nld   r1, Y       ; 讀取 0x0061 至 r1`
+      },
+      {
+        id: `LD_Y_PRE`, nibble: `0x9`, mnemonic: `LD Rd, -Y`, titleZh: `Y 指標前遞減並間接載入`,
+        group: `資料傳輸與定址`, operation: `Y ← Y - 1, Rd ← DS(Y)`,
+        desc: `先將 16 位元 Y 指標減 1，再自新的 Y 位址讀取資料至 Rd。常用於軟體堆疊 Pop 操作。`,
+        words: `1 Word (2 bytes)`, pc: `PC ← PC + 1`, operands: `0 ≤ d ≤ 31`,
+        bits: [`1`,`0`,`0`,`1`,`0`,`0`,`0`,`d`,`d`,`d`,`d`,`d`,`1`,`0`,`1`,`0`],
+        bitTypes: [`fixed`,`fixed`,`fixed`,`fixed`,`fixed`,`fixed`,`fixed`,`d`,`d`,`d`,`d`,`d`,`fixed`,`fixed`,`fixed`,`fixed`],
+        encType: `rd`, baseOpcode: 0x900A,
+        flags: {I:`–`,T:`–`,H:`–`,S:`–`,V:`–`,N:`–`,Z:`–`,C:`–`},
+        flagNote: `不影響 SREG。不可使用 r28/r29 作為 Rd。`,
+        cycles: {AVRe:`2`,AVRxm:`3`,AVRxt:`2`,AVRrc:`2 / 3`},
+        cycleNote: `AVRxm 前遞減需 3 週期；AVRe/AVRxt 需 2 週期。`,
+        example: `ldi  r28, 0x63   ; Y = 0x0063\nclr  r29\nld   r3, -Y      ; Y 先減為 0x0062，再載入 0x0062 至 r3`
+      },
+      {
+        id: `LD_X`, nibble: `0x9`, mnemonic: `LD Rd, X / X+ / -X`, titleZh: `使用 X 指標間接載入`,
+        group: `資料傳輸與定址`, operation: `Rd ← DS(X)（含 X+ / -X）`,
+        desc: `透過 16 位元 X 指標（R27:R26）讀取資料空間。低四位 1100 為 LD Rd, X；1101 為 X+；1110 為 -X。註：X 指標不支援 LDD 位移模式。`,
+        words: `1 Word (2 bytes)`, pc: `PC ← PC + 1`, operands: `0 ≤ d ≤ 31`,
+        bits: [`1`,`0`,`0`,`1`,`0`,`0`,`0`,`d`,`d`,`d`,`d`,`d`,`1`,`1`,`0`,`0`],
+        bitTypes: [`fixed`,`fixed`,`fixed`,`fixed`,`fixed`,`fixed`,`fixed`,`d`,`d`,`d`,`d`,`d`,`fixed`,`fixed`,`fixed`,`fixed`],
+        encType: `rd`, baseOpcode: 0x900C,
+        flags: {I:`–`,T:`–`,H:`–`,S:`–`,V:`–`,N:`–`,Z:`–`,C:`–`},
+        flagNote: `不影響 SREG 旗標。`,
+        cycles: {AVRe:`2`,AVRxm:`2 / 3`,AVRxt:`2`,AVRrc:`1 / 2 / 3`},
+        cycleNote: `無位移與 X+ 為 2 週期；AVRxm -X 為 3 週期。`,
+        example: `ldi  r27, 0x01\nldi  r26, 0x00   ; X = 0x0100\nld   r16, X+     ; 讀取 0x0100 至 r16，X 自動加 1`
+      },
+      {
+        id: `LPM`, nibble: `0x9`, mnemonic: `LPM Rd, Z / Z+`, titleZh: `自 Flash 程式記憶體載入常數`,
+        group: `資料傳輸與定址`, operation: `Rd ← PS(Z)（或 Z ← Z + 1）`,
+        desc: `自 Flash 程式記憶體讀取 1 位元組常數至 Rd。Z 指標的最高 15 位元選擇字組位址，最低位元 LSb=0 選低位元組、LSb=1 選高位元組。`,
+        words: `1 Word (2 bytes)`, pc: `PC ← PC + 1`, operands: `0 ≤ d ≤ 31`,
+        bits: [`1`,`0`,`0`,`1`,`0`,`0`,`0`,`d`,`d`,`d`,`d`,`d`,`0`,`1`,`0`,`0`],
+        bitTypes: [`fixed`,`fixed`,`fixed`,`fixed`,`fixed`,`fixed`,`fixed`,`d`,`d`,`d`,`d`,`d`,`fixed`,`fixed`,`fixed`,`fixed`],
+        encType: `rd`, baseOpcode: 0x9004,
+        flags: {I:`–`,T:`–`,H:`–`,S:`–`,V:`–`,N:`–`,Z:`–`,C:`–`},
+        flagNote: `不影響 SREG；超過 64KB Flash 須使用 ELPM 搭配 RAMPZ。`,
+        cycles: {AVRe:`3`,AVRxm:`3`,AVRxt:`3`,AVRrc:`N/A`},
+        cycleNote: `讀取 Flash 常數需 3 個時脈週期；AVRrc 不支援 LPM。`,
+        example: `ldi  ZH, high(msg<<1)\nldi  ZL, low(msg<<1)\nlpm  r16, Z+     ; 自 Flash 查表載入字元並將 Z+1`
+      },
+      {
+        id: `POP`, nibble: `0x9`, mnemonic: `POP Rd`, titleZh: `自堆疊彈出暫存器`,
+        group: `資料傳輸與定址`, operation: `SP ← SP + 1, Rd ← STACK`,
+        desc: `堆疊指標 SP 先前遞增 1，再從 SRAM 堆疊頂端讀取 1 位元組存入目的暫存器 Rd。`,
+        words: `1 Word (2 bytes)`, pc: `PC ← PC + 1`, operands: `0 ≤ d ≤ 31`,
+        bits: [`1`,`0`,`0`,`1`,`0`,`0`,`0`,`d`,`d`,`d`,`d`,`d`,`1`,`1`,`1`,`1`],
+        bitTypes: [`fixed`,`fixed`,`fixed`,`fixed`,`fixed`,`fixed`,`fixed`,`d`,`d`,`d`,`d`,`d`,`fixed`,`fixed`,`fixed`,`fixed`],
+        encType: `rd`, baseOpcode: 0x900F,
+        flags: {I:`–`,T:`–`,H:`–`,S:`–`,V:`–`,N:`–`,Z:`–`,C:`–`},
+        flagNote: `不影響任何 SREG 旗標（還原 SREG 需 pop 後再 out SREG）。`,
+        cycles: {AVRe:`2`,AVRxm:`2`,AVRxt:`2`,AVRrc:`2`},
+        cycleNote: `存取內部 SRAM 堆疊皆為 2 週期。`,
+        example: `pop  r16         ; 由堆疊頂端取回先前保存的 r16\nout  0x3F, r16   ; 還原狀態暫存器 SREG\npop  r16         ; 還原工作暫存器 r16`
+      },
+      {
+        id: `STS`, nibble: `0x9`, mnemonic: `STS k, Rr`, titleZh: `直接儲存至資料空間（32-bit）`,
+        group: `資料傳輸與定址`, operation: `DS(k) ← Rr`,
+        desc: `雙字組指令：將 Rr 內容寫入第二個字組指定的 16 位元資料空間位址 k（0x0000–0xFFFF）。`,
+        words: `2 Words (4 bytes)`, pc: `PC ← PC + 2`, operands: `0 ≤ r ≤ 31, 0 ≤ k ≤ 65535`,
+        bits: [`1`,`0`,`0`,`1`,`0`,`0`,`1`,`r`,`r`,`r`,`r`,`r`,`0`,`0`,`0`,`0`],
+        bitTypes: [`fixed`,`fixed`,`fixed`,`fixed`,`fixed`,`fixed`,`fixed`,`r`,`r`,`r`,`r`,`r`,`fixed`,`fixed`,`fixed`,`fixed`],
+        encType: `rr_at_d`, baseOpcode: 0x9200,
+        flags: {I:`–`,T:`–`,H:`–`,S:`–`,V:`–`,N:`–`,Z:`–`,C:`–`},
+        flagNote: `不影響 SREG 旗標。`,
+        cycles: {AVRe:`2`,AVRxm:`2`,AVRxt:`2`,AVRrc:`1`},
+        cycleNote: `AVRe/AVRxm/AVRxt 為 2 週期；AVRrc 單字組版為 1 週期。`,
+        example: `ldi  r16, 0x42\nsts  0x0100, r16 ; 將 0x42 直接寫入 SRAM 位址 0x0100`
+      },
+      {
+        id: `ST_X`, nibble: `0x9`, mnemonic: `ST X / X+ / -X, Rr`, titleZh: `使用 X 指標間接儲存`,
+        group: `資料傳輸與定址`, operation: `DS(X) ← Rr（含 X+ / -X）`,
+        desc: `透過 X 指標將 Rr 寫入資料空間，可選不變（1100）、後遞增（1101）或前遞減（1110）。`,
+        words: `1 Word (2 bytes)`, pc: `PC ← PC + 1`, operands: `0 ≤ r ≤ 31`,
+        bits: [`1`,`0`,`0`,`1`,`0`,`0`,`1`,`r`,`r`,`r`,`r`,`r`,`1`,`1`,`0`,`0`],
+        bitTypes: [`fixed`,`fixed`,`fixed`,`fixed`,`fixed`,`fixed`,`fixed`,`r`,`r`,`r`,`r`,`r`,`fixed`,`fixed`,`fixed`,`fixed`],
+        encType: `rr_at_d`, baseOpcode: 0x920C,
+        flags: {I:`–`,T:`–`,H:`–`,S:`–`,V:`–`,N:`–`,Z:`–`,C:`–`},
+        flagNote: `不影響 SREG；使用 ST X+/ST -X 時來源暫存器不可為 r26/r27。`,
+        cycles: {AVRe:`2`,AVRxm:`1 / 2`,AVRxt:`1`,AVRrc:`1 / 2`},
+        cycleNote: `AVRe 皆 2 週期；AVRxt 皆 1 週期。`,
+        example: `st   X+, r16     ; 將 r16 寫入 X 所指位址後，X 自動加 1`
+      },
+      {
+        id: `PUSH`, nibble: `0x9`, mnemonic: `PUSH Rr`, titleZh: `推入暫存器至堆疊`,
+        group: `資料傳輸與定址`, operation: `STACK ← Rr, SP ← SP - 1`,
+        desc: `將 Rr 存入 SP 所指的堆疊位置，隨後將堆疊指標 SP 後遞減 1。`,
+        words: `1 Word (2 bytes)`, pc: `PC ← PC + 1`, operands: `0 ≤ r ≤ 31`,
+        bits: [`1`,`0`,`0`,`1`,`0`,`0`,`1`,`r`,`r`,`r`,`r`,`r`,`1`,`1`,`1`,`1`],
+        bitTypes: [`fixed`,`fixed`,`fixed`,`fixed`,`fixed`,`fixed`,`fixed`,`r`,`r`,`r`,`r`,`r`,`fixed`,`fixed`,`fixed`,`fixed`],
+        encType: `rr_at_d`, baseOpcode: 0x920F,
+        flags: {I:`–`,T:`–`,H:`–`,S:`–`,V:`–`,N:`–`,Z:`–`,C:`–`},
+        flagNote: `不影響任何 SREG 旗標。中斷服務常式（ISR）開頭須手動保存 SREG。`,
+        cycles: {AVRe:`2`,AVRxm:`1`,AVRxt:`1`,AVRrc:`1`},
+        cycleNote: `AVRe 需 2 週期；AVRxm/AVRxt/AVRrc 僅 1 週期。`,
+        example: `push r16         ; 保存 r16\nin   r16, 0x3F   ; 讀取 SREG\npush r16         ; 將 SREG 推入堆疊`
+      },
+      {
+        id: `COM`, nibble: `0x9`, mnemonic: `COM Rd`, titleZh: `一補數（位元反相）`,
+        group: `算術與邏輯`, operation: `Rd ← 0xFF - Rd`,
+        desc: `將暫存器 Rd 所有 8 個位元反相（0 變 1，1 變 0），並強制將進位旗標 C 設為 1。`,
+        words: `1 Word (2 bytes)`, pc: `PC ← PC + 1`, operands: `0 ≤ d ≤ 31`,
+        bits: [`1`,`0`,`0`,`1`,`0`,`1`,`0`,`d`,`d`,`d`,`d`,`d`,`0`,`0`,`0`,`0`],
+        bitTypes: [`fixed`,`fixed`,`fixed`,`fixed`,`fixed`,`fixed`,`fixed`,`d`,`d`,`d`,`d`,`d`,`fixed`,`fixed`,`fixed`,`fixed`],
+        encType: `rd`, baseOpcode: 0x9400,
+        flags: {I:`–`,T:`–`,H:`–`,S:`N⊕V`,V:`0`,N:`↔`,Z:`↔`,C:`1`},
+        flagNote: `V ← 0，C ← 1，並依反相結果更新 S、N、Z。`,
+        cycles: {AVRe:`1`,AVRxm:`1`,AVRxt:`1`,AVRrc:`1`},
+        cycleNote: `全架構單週期。`,
+        example: `ldi  r16, 0xAA\ncom  r16         ; r16 變為 0x55，C 旗標設為 1`
+      },
+      {
+        id: `NEG`, nibble: `0x9`, mnemonic: `NEG Rd`, titleZh: `二補數（取負值）`,
+        group: `算術與邏輯`, operation: `Rd ← 0x00 - Rd`,
+        desc: `將暫存器 Rd 取二補數負值（0 - Rd）。若 Rd 原本為 0x80（-128），則會發生溢位 V = 1。`,
+        words: `1 Word (2 bytes)`, pc: `PC ← PC + 1`, operands: `0 ≤ d ≤ 31`,
+        bits: [`1`,`0`,`0`,`1`,`0`,`1`,`0`,`d`,`d`,`d`,`d`,`d`,`0`,`0`,`0`,`1`],
+        bitTypes: [`fixed`,`fixed`,`fixed`,`fixed`,`fixed`,`fixed`,`fixed`,`d`,`d`,`d`,`d`,`d`,`fixed`,`fixed`,`fixed`,`fixed`],
+        encType: `rd`, baseOpcode: 0x9401,
+        flags: {I:`–`,T:`–`,H:`↔`,S:`N⊕V`,V:`↔`,N:`↔`,Z:`↔`,C:`↔`},
+        flagNote: `只有 Rd ≠ 0x00 時 C = 1；只有 Rd == 0x80 時 V = 1。`,
+        cycles: {AVRe:`1`,AVRxm:`1`,AVRxt:`1`,AVRrc:`1`},
+        cycleNote: `全架構單週期。`,
+        example: `ldi  r16, 5\nneg  r16         ; r16 變為 0xFB (-5)`
+      },
+      {
+        id: `SWAP`, nibble: `0x9`, mnemonic: `SWAP Rd`, titleZh: `高低四位元交換`,
+        group: `算術與邏輯`, operation: `Rd(3:0) ↔ Rd(7:4)`,
+        desc: `將暫存器 Rd 的高半位元組（Bits 7..4）與低半位元組（Bits 3..0）互換，常用於 BCD 編碼與 Hex 字串轉換。`,
+        words: `1 Word (2 bytes)`, pc: `PC ← PC + 1`, operands: `0 ≤ d ≤ 31`,
+        bits: [`1`,`0`,`0`,`1`,`0`,`1`,`0`,`d`,`d`,`d`,`d`,`d`,`0`,`0`,`1`,`0`],
+        bitTypes: [`fixed`,`fixed`,`fixed`,`fixed`,`fixed`,`fixed`,`fixed`,`d`,`d`,`d`,`d`,`d`,`fixed`,`fixed`,`fixed`,`fixed`],
+        encType: `rd`, baseOpcode: 0x9402,
+        flags: {I:`–`,T:`–`,H:`–`,S:`–`,V:`–`,N:`–`,Z:`–`,C:`–`},
+        flagNote: `不影響任何 SREG 旗標。`,
+        cycles: {AVRe:`1`,AVRxm:`1`,AVRxt:`1`,AVRrc:`1`},
+        cycleNote: `全架構單週期。`,
+        example: `ldi  r16, 0x3A\nswap r16         ; r16 變為 0xA3`
+      },
+      {
+        id: `INC`, nibble: `0x9`, mnemonic: `INC Rd`, titleZh: `暫存器遞增 1`,
+        group: `算術與邏輯`, operation: `Rd ← Rd + 1`,
+        desc: `將暫存器 Rd 加 1。注意此指令不會影響進位旗標 C，因此適合用作迴圈計數器而不破壞多精度計算的 C 狀態。`,
+        words: `1 Word (2 bytes)`, pc: `PC ← PC + 1`, operands: `0 ≤ d ≤ 31`,
+        bits: [`1`,`0`,`0`,`1`,`0`,`1`,`0`,`d`,`d`,`d`,`d`,`d`,`0`,`0`,`1`,`1`],
+        bitTypes: [`fixed`,`fixed`,`fixed`,`fixed`,`fixed`,`fixed`,`fixed`,`d`,`d`,`d`,`d`,`d`,`fixed`,`fixed`,`fixed`,`fixed`],
+        encType: `rd`, baseOpcode: 0x9403,
+        flags: {I:`–`,T:`–`,H:`–`,S:`N⊕V`,V:`↔`,N:`↔`,Z:`↔`,C:`–`},
+        flagNote: `影響 S、V、N、Z，不影響 C 旗標。`,
+        cycles: {AVRe:`1`,AVRxm:`1`,AVRxt:`1`,AVRrc:`1`},
+        cycleNote: `全架構單週期。`,
+        example: `inc  r16         ; r16 加 1\nbrne loop        ; 若尚未溢位歸零 (Z=0) 則繼續迴圈`
+      },
+      {
+        id: `ASR`, nibble: `0x9`, mnemonic: `ASR Rd`, titleZh: `算術右移 1 位元`,
+        group: `算術與邏輯`, operation: `Rd(n) ← Rd(n+1), Rd(7) 不變, C ← Rd(0)`,
+        desc: `將 Rd 右移一位，最高位元 Bit 7 維持原正負號不變，原 Bit 0 移入進位旗標 C（有號數除以 2）。`,
+        words: `1 Word (2 bytes)`, pc: `PC ← PC + 1`, operands: `0 ≤ d ≤ 31`,
+        bits: [`1`,`0`,`0`,`1`,`0`,`1`,`0`,`d`,`d`,`d`,`d`,`d`,`0`,`1`,`0`,`1`],
+        bitTypes: [`fixed`,`fixed`,`fixed`,`fixed`,`fixed`,`fixed`,`fixed`,`d`,`d`,`d`,`d`,`d`,`fixed`,`fixed`,`fixed`,`fixed`],
+        encType: `rd`, baseOpcode: 0x9405,
+        flags: {I:`–`,T:`–`,H:`–`,S:`N⊕V`,V:`N⊕C`,N:`↔`,Z:`↔`,C:`Rd(0)`},
+        flagNote: `更新 S、V、N、Z、C。`,
+        cycles: {AVRe:`1`,AVRxm:`1`,AVRxt:`1`,AVRrc:`1`},
+        cycleNote: `全架構單週期。`,
+        example: `ldi  r16, 0xF8   ; -8\nasr  r16         ; r16 變為 0xFC (-4)，符號位維持 1`
+      },
+      {
+        id: `LSR`, nibble: `0x9`, mnemonic: `LSR Rd`, titleZh: `邏輯右移 1 位元`,
+        group: `算術與邏輯`, operation: `Rd(7) ← 0, Rd(n) ← Rd(n+1), C ← Rd(0)`,
+        desc: `將 Rd 右移一位，最高位元 Bit 7 補 0，原 Bit 0 移入進位旗標 C（無號數除以 2）。`,
+        words: `1 Word (2 bytes)`, pc: `PC ← PC + 1`, operands: `0 ≤ d ≤ 31`,
+        bits: [`1`,`0`,`0`,`1`,`0`,`1`,`0`,`d`,`d`,`d`,`d`,`d`,`0`,`1`,`1`,`0`],
+        bitTypes: [`fixed`,`fixed`,`fixed`,`fixed`,`fixed`,`fixed`,`fixed`,`d`,`d`,`d`,`d`,`d`,`fixed`,`fixed`,`fixed`,`fixed`],
+        encType: `rd`, baseOpcode: 0x9406,
+        flags: {I:`–`,T:`–`,H:`–`,S:`N⊕V`,V:`N⊕C`,N:`0`,Z:`↔`,C:`Rd(0)`},
+        flagNote: `N 恆為 0，V ← N ⊕ C = C。`,
+        cycles: {AVRe:`1`,AVRxm:`1`,AVRxt:`1`,AVRrc:`1`},
+        cycleNote: `全架構單週期。`,
+        example: `lsr  r16         ; r16 無號右移 1 位\nbrcc bit0_zero   ; 若原 bit 0 為 0 (C=0) 則分支`
+      },
+      {
+        id: `ROR`, nibble: `0x9`, mnemonic: `ROR Rd`, titleZh: `透過進位向右旋轉`,
+        group: `算術與邏輯`, operation: `Rd(7) ← C, Rd(n) ← Rd(n+1), C ← Rd(0)`,
+        desc: `將進位旗標 C 移入 Bit 7，其餘位元右移一位，原 Bit 0 移入 C。配合 LSR/ASR 可實現多位元組右移。`,
+        words: `1 Word (2 bytes)`, pc: `PC ← PC + 1`, operands: `0 ≤ d ≤ 31`,
+        bits: [`1`,`0`,`0`,`1`,`0`,`1`,`0`,`d`,`d`,`d`,`d`,`d`,`0`,`1`,`1`,`1`],
+        bitTypes: [`fixed`,`fixed`,`fixed`,`fixed`,`fixed`,`fixed`,`fixed`,`d`,`d`,`d`,`d`,`d`,`fixed`,`fixed`,`fixed`,`fixed`],
+        encType: `rd`, baseOpcode: 0x9407,
+        flags: {I:`–`,T:`–`,H:`–`,S:`N⊕V`,V:`N⊕C`,N:`↔`,Z:`↔`,C:`Rd(0)`},
+        flagNote: `更新 S、V、N、Z、C。`,
+        cycles: {AVRe:`1`,AVRxm:`1`,AVRxt:`1`,AVRrc:`1`},
+        cycleNote: `全架構單週期。`,
+        example: `lsr  r17         ; 16 位元數值 r17:r16 右移（高位元組先邏輯右移）\nror  r16         ; 低位元組接收來自 r17 bit 0 的進位 C`
+      },
+      {
+        id: `DEC`, nibble: `0x9`, mnemonic: `DEC Rd`, titleZh: `暫存器遞減 1`,
+        group: `算術與邏輯`, operation: `Rd ← Rd - 1`,
+        desc: `將暫存器 Rd 減 1，不影響進位旗標 C，極適合搭配 BRNE 作為倒數計數迴圈控制。`,
+        words: `1 Word (2 bytes)`, pc: `PC ← PC + 1`, operands: `0 ≤ d ≤ 31`,
+        bits: [`1`,`0`,`0`,`1`,`0`,`1`,`0`,`d`,`d`,`d`,`d`,`d`,`1`,`0`,`1`,`0`],
+        bitTypes: [`fixed`,`fixed`,`fixed`,`fixed`,`fixed`,`fixed`,`fixed`,`d`,`d`,`d`,`d`,`d`,`fixed`,`fixed`,`fixed`,`fixed`],
+        encType: `rd`, baseOpcode: 0x940A,
+        flags: {I:`–`,T:`–`,H:`–`,S:`N⊕V`,V:`↔`,N:`↔`,Z:`↔`,C:`–`},
+        flagNote: `影響 S、V、N、Z，不改變 C。僅當 Rd 原為 0x80 時 V = 1。`,
+        cycles: {AVRe:`1`,AVRxm:`1`,AVRxt:`1`,AVRrc:`1`},
+        cycleNote: `全架構單週期。`,
+        example: `ldi  r16, 10     ; 設定迴圈次數 = 10\nloop:\n  nop            ; 迴圈主體\n  dec  r16       ; 計數器減 1\n  brne loop      ; 若不為零繼續`
+      },
+      {
+        id: `BSET`, nibble: `0x9`, mnemonic: `BSET s (SEI / SEC / SEZ...)`, titleZh: `設定 SREG 單一旗標位元`,
+        group: `位元與旗標操作`, operation: `SREG(s) ← 1`,
+        desc: `將 SREG 中第 s 位元設為 1。常見助記符別名：SEC(0)、SEZ(1)、SEN(2)、SEV(3)、SES(4)、SEH(5)、SET(6)、SEI(7)。`,
+        words: `1 Word (2 bytes)`, pc: `PC ← PC + 1`, operands: `0 ≤ s ≤ 7`,
+        bits: [`1`,`0`,`0`,`1`,`0`,`1`,`0`,`0`,`0`,`s`,`s`,`s`,`1`,`0`,`0`,`0`],
+        bitTypes: [`fixed`,`fixed`,`fixed`,`fixed`,`fixed`,`fixed`,`fixed`,`fixed`,`fixed`,`imm`,`imm`,`imm`,`fixed`,`fixed`,`fixed`,`fixed`],
+        encType: `sreg_s`, baseOpcode: 0x9408,
+        flags: {I:`↔`,T:`↔`,H:`↔`,S:`↔`,V:`↔`,N:`↔`,Z:`↔`,C:`↔`},
+        flagNote: `僅設定 s 所指定的單一 SREG 旗標（例如 SEI 設 I ← 1）。`,
+        cycles: {AVRe:`1`,AVRxm:`1`,AVRxt:`1`,AVRrc:`1`},
+        cycleNote: `全架構單週期。SEI 執行後，下一條指令必定先執行完畢才會回應待決中斷。`,
+        example: `sei              ; 等同 bset 7：開啟全域中斷致能 (I ← 1)\nset              ; 等同 bset 6：設定 T 旗標 (T ← 1)`
+      },
+      {
+        id: `BCLR`, nibble: `0x9`, mnemonic: `BCLR s (CLI / CLC / CLZ...)`, titleZh: `清除 SREG 單一旗標位元`,
+        group: `位元與旗標操作`, operation: `SREG(s) ← 0`,
+        desc: `將 SREG 中第 s 位元清零。常見助記符別名：CLC(0)、CLZ(1)、CLN(2)、CLV(3)、CLS(4)、CLH(5)、CLT(6)、CLI(7)。`,
+        words: `1 Word (2 bytes)`, pc: `PC ← PC + 1`, operands: `0 ≤ s ≤ 7`,
+        bits: [`1`,`0`,`0`,`1`,`0`,`1`,`0`,`0`,`1`,`s`,`s`,`s`,`1`,`0`,`0`,`0`],
+        bitTypes: [`fixed`,`fixed`,`fixed`,`fixed`,`fixed`,`fixed`,`fixed`,`fixed`,`fixed`,`imm`,`imm`,`imm`,`fixed`,`fixed`,`fixed`,`fixed`],
+        encType: `sreg_s`, baseOpcode: 0x9488,
+        flags: {I:`↔`,T:`↔`,H:`↔`,S:`↔`,V:`↔`,N:`↔`,Z:`↔`,C:`↔`},
+        flagNote: `僅清除 s 所指定的單一 SREG 旗標（例如 CLI 清除 I ← 0）。`,
+        cycles: {AVRe:`1`,AVRxm:`1`,AVRxt:`1`,AVRrc:`1`},
+        cycleNote: `全架構單週期。CLI 立即生效，下一條指令不會被中斷。`,
+        example: `cli              ; 等同 bclr 7：關閉全域中斷 (I ← 0)，進入臨界區\nclc              ; 等同 bclr 0：清除進位旗標 C`
+      },
+      {
+        id: `IJMP`, nibble: `0x9`, mnemonic: `IJMP`, titleZh: `Z 指標間接跳躍`,
+        group: `分支與跳躍`, operation: `PC ← Z (R31:R30)`,
+        desc: `跳躍至 Z 指標暫存器（R31:R30）所指的 16 位元程式記憶體字組位址，常用於實作跳躍表（Jump Table）或狀態機分派。`,
+        words: `1 Word (2 bytes)`, pc: `PC(15:0) ← Z`, operands: `無（使用 Z 暫存器）`,
+        bits: [`1`,`0`,`0`,`1`,`0`,`1`,`0`,`0`,`0`,`0`,`0`,`0`,`1`,`0`,`0`,`1`],
+        bitTypes: Array(16).fill(`fixed`),
+        encType: `none`, baseOpcode: 0x9409,
+        flags: {I:`–`,T:`–`,H:`–`,S:`–`,V:`–`,N:`–`,Z:`–`,C:`–`},
+        flagNote: `不影響任何 SREG 旗標。`,
+        cycles: {AVRe:`2`,AVRxm:`2`,AVRxt:`2`,AVRrc:`2`},
+        cycleNote: `全架構皆為 2 週期。`,
+        example: `ldi  ZH, high(jump_target)\nldi  ZL, low(jump_target)\nijmp             ; 間接跳轉至 Z 所指向之程式位址`
+      },
+      {
+        id: `ICALL`, nibble: `0x9`, mnemonic: `ICALL`, titleZh: `Z 指標間接副程式呼叫`,
+        group: `分支與跳躍`, operation: `STACK ← PC + 1, PC ← Z`,
+        desc: `將下一指令位址推入堆疊，並呼叫 Z 指標（R31:R30）所指向之副程式位址，用於實作 C 語言函式指標（Function Pointer）。`,
+        words: `1 Word (2 bytes)`, pc: `PC(15:0) ← Z`, operands: `無（使用 Z 暫存器）`,
+        bits: [`1`,`0`,`0`,`1`,`0`,`1`,`0`,`1`,`0`,`0`,`0`,`0`,`1`,`0`,`0`,`1`],
+        bitTypes: Array(16).fill(`fixed`),
+        encType: `none`, baseOpcode: 0x9509,
+        flags: {I:`–`,T:`–`,H:`–`,S:`–`,V:`–`,N:`–`,Z:`–`,C:`–`},
+        flagNote: `不影響 SREG。`,
+        cycles: {AVRe:`3 / 4`,AVRxm:`2 / 3`,AVRxt:`2 / 3`,AVRrc:`3`},
+        cycleNote: `16-bit PC：AVRe 3 週期，AVRxm/AVRxt 2 週期；22-bit PC 多 1 週期。`,
+        example: `movw r30, r24    ; 將函式指標載入 Z (R31:R30)\nicall            ; 執行間接函式呼叫`
+      },
+      {
+        id: `RET`, nibble: `0x9`, mnemonic: `RET`, titleZh: `自副程式返回`,
+        group: `分支與跳躍`, operation: `PC ← STACK`,
+        desc: `從堆疊頂端彈出返回位址並載入程式計數器 PC（16-bit PC 彈出 2 bytes；22-bit PC 彈出 3 bytes）。SP 使用前遞增方式。`,
+        words: `1 Word (2 bytes)`, pc: `PC(15:0) ← STACK`, operands: `無`,
+        bits: [`1`,`0`,`0`,`1`,`0`,`1`,`0`,`1`,`0`,`0`,`0`,`0`,`1`,`0`,`0`,`0`],
+        bitTypes: Array(16).fill(`fixed`),
+        encType: `none`, baseOpcode: 0x9508,
+        flags: {I:`–`,T:`–`,H:`–`,S:`–`,V:`–`,N:`–`,Z:`–`,C:`–`},
+        flagNote: `不影響 SREG 旗標。`,
+        cycles: {AVRe:`4 / 5`,AVRxm:`4 / 5`,AVRxt:`4 / 5`,AVRrc:`6`},
+        cycleNote: `16-bit PC 為 4 週期，22-bit PC (>128KB Flash) 為 5 週期；AVRrc 為 6 週期。`,
+        example: `delay_sub:\n  nop\n  ret            ; 從堆疊還原呼叫點位址並返回主程式`
+      },
+      {
+        id: `RETI`, nibble: `0x9`, mnemonic: `RETI`, titleZh: `自中斷服務常式返回`,
+        group: `分支與跳躍`, operation: `PC ← STACK, I ← 1`,
+        desc: `自堆疊彈出返回位址載入 PC，同時將全域中斷旗標 I 設為 1。注意硬體不會自動保存或還原 SREG，需由程式自行 PUSH/POP。`,
+        words: `1 Word (2 bytes)`, pc: `PC(15:0) ← STACK`, operands: `無`,
+        bits: [`1`,`0`,`0`,`1`,`0`,`1`,`0`,`1`,`0`,`0`,`0`,`1`,`1`,`0`,`0`,`0`],
+        bitTypes: Array(16).fill(`fixed`),
+        encType: `none`, baseOpcode: 0x9518,
+        flags: {I:`1`,T:`–`,H:`–`,S:`–`,V:`–`,N:`–`,Z:`–`,C:`–`},
+        flagNote: `將全域中斷致能旗標 I 設為 1。`,
+        cycles: {AVRe:`4 / 5`,AVRxm:`4 / 5`,AVRxt:`4 / 5`,AVRrc:`6`},
+        cycleNote: `16-bit PC 為 4 週期，22-bit PC 為 5 週期；AVRrc 為 6 週期。`,
+        example: `isr_ext0:\n  push r16\n  in   r16, 0x3F\n  ; ... 中斷處理邏輯 ...\n  out  0x3F, r16\n  pop  r16\n  reti           ; 返回並重新啟用全域中斷 (I ← 1)`
+      },
+      {
+        id: `SLEEP`, nibble: `0x9`, mnemonic: `SLEEP`, titleZh: `進入省電休眠模式`,
+        group: `MCU 控制與系統`, operation: `進入 SMCR 指定之休眠模式`,
+        desc: `當 SMCR 的 SE 位元致能時，執行此指令使 MCU 進入指定的省電休眠模式（如 Idle、Power-Down）。須由啟用之中斷或重設喚醒。`,
+        words: `1 Word (2 bytes)`, pc: `PC ← PC + 1`, operands: `無`,
+        bits: [`1`,`0`,`0`,`1`,`0`,`1`,`0`,`1`,`1`,`0`,`0`,`0`,`1`,`0`,`0`,`0`],
+        bitTypes: Array(16).fill(`fixed`),
+        encType: `none`, baseOpcode: 0x9588,
+        flags: {I:`–`,T:`–`,H:`–`,S:`–`,V:`–`,N:`–`,Z:`–`,C:`–`},
+        flagNote: `不影響 SREG；喚醒前建議先以 SEI 開啟中斷。`,
+        cycles: {AVRe:`1`,AVRxm:`1`,AVRxt:`1`,AVRrc:`1`},
+        cycleNote: `進入休眠前執行 1 週期，實際喚醒延遲視振盪器啟動時間而定。`,
+        example: `sei              ; 確保可被中斷喚醒\nsleep            ; 進入省電休眠模式`
+      },
+      {
+        id: `WDR`, nibble: `0x9`, mnemonic: `WDR`, titleZh: `重設看門狗計時器`,
+        group: `MCU 控制與系統`, operation: `重設 Watchdog Timer`,
+        desc: `清除看門狗計時器（Watchdog Timer）計數值，防止系統在正常運作期間觸發看門狗重設或中斷。`,
+        words: `1 Word (2 bytes)`, pc: `PC ← PC + 1`, operands: `無`,
+        bits: [`1`,`0`,`0`,`1`,`0`,`1`,`0`,`1`,`1`,`0`,`1`,`0`,`1`,`0`,`0`,`0`],
+        bitTypes: Array(16).fill(`fixed`),
+        encType: `none`, baseOpcode: 0x95A8,
+        flags: {I:`–`,T:`–`,H:`–`,S:`–`,V:`–`,N:`–`,Z:`–`,C:`–`},
+        flagNote: `不影響 SREG。`,
+        cycles: {AVRe:`1`,AVRxm:`1`,AVRxt:`1`,AVRrc:`1`},
+        cycleNote: `全架構單週期。`,
+        example: `main_loop:\n  wdr            ; 定期餵狗重設看門狗計時器\n  rcall task_run\n  rjmp main_loop`
+      },
+      {
+        id: `SPM`, nibble: `0x9`, mnemonic: `SPM (Z+)`, titleZh: `寫入 Flash 程式記憶體`,
+        group: `MCU 控制與系統`, operation: `PS(RAMPZ:Z) ← R1:R0`,
+        desc: `將 R1:R0 的字組寫入或抹除 Z 指標指向的 Flash 程式記憶體頁面。於 ATmega328/P 中此指令僅能在 Boot Loader 區段（BLS）內執行。`,
+        words: `1 Word (2 bytes)`, pc: `PC ← PC + 1`, operands: `無 / Z+`,
+        bits: [`1`,`0`,`0`,`1`,`0`,`1`,`0`,`1`,`1`,`1`,`1`,`0`,`1`,`0`,`0`,`0`],
+        bitTypes: Array(16).fill(`fixed`),
+        encType: `none`, baseOpcode: 0x95E8,
+        flags: {I:`–`,T:`–`,H:`–`,S:`–`,V:`–`,N:`–`,Z:`–`,C:`–`},
+        flagNote: `不影響 SREG；須搭配 SPMCSR 控制暫存器執行寫入順序。`,
+        cycles: {AVRe:`–`,AVRxm:`–`,AVRxt:`–`,AVRrc:`N/A`},
+        cycleNote: `實際等待時間由 Flash 頁面寫入/抹除時序決定（微秒至毫秒等級）。`,
+        example: `; 必須位於 Boot Loader Section (BLS) 內執行\nout  0x37, r16   ; 設定 SPMCSR 頁面緩衝區寫入命令\nspm              ; 將 R1:R0 寫入 Z 指向之 Flash 分頁緩衝區`
+      },
+      {
+        id: `JMP`, nibble: `0x9`, mnemonic: `JMP k`, titleZh: `絕對長跳躍（32-bit）`,
+        group: `分支與跳躍`, operation: `PC ← k`,
+        desc: `雙字組指令，直接跳躍至 22 位元絕對程式記憶體字組位址 k（最高支援 4M Words / 8MB Flash）。部分小型 AVR 不具備此指令，須改用 RJMP。`,
+        words: `2 Words (4 bytes)`, pc: `PC ← k`, operands: `0 ≤ k < 4M`,
+        bits: [`1`,`0`,`0`,`1`,`0`,`1`,`0`,`k`,`k`,`k`,`k`,`k`,`1`,`1`,`0`,`k`],
+        bitTypes: [`fixed`,`fixed`,`fixed`,`fixed`,`fixed`,`fixed`,`fixed`,`imm`,`imm`,`imm`,`imm`,`imm`,`fixed`,`fixed`,`fixed`,`imm`],
+        encType: `none`, baseOpcode: 0x940C,
+        flags: {I:`–`,T:`–`,H:`–`,S:`–`,V:`–`,N:`–`,Z:`–`,C:`–`},
+        flagNote: `不影響 SREG；中斷向量表每項佔 2 Words 正是為了容納 JMP 指令。`,
+        cycles: {AVRe:`3`,AVRxm:`3`,AVRxt:`3`,AVRrc:`N/A`},
+        cycleNote: `AVRe/AVRxm/AVRxt 為 3 週期；AVRrc 與 8KB 以下裝置不支援。`,
+        example: `.org 0x0000\n  jmp reset_handler ; Reset 向量跳至啟動常式\n.org 0x0002\n  jmp ext_int0      ; INT0 中斷向量`
+      },
+      {
+        id: `CALL`, nibble: `0x9`, mnemonic: `CALL k`, titleZh: `絕對副程式呼叫（32-bit）`,
+        group: `分支與跳躍`, operation: `STACK ← PC+2, PC ← k`,
+        desc: `雙字組指令，將返回位址 PC+2 推入堆疊後跳躍至 22 位元絕對位址 k。`,
+        words: `2 Words (4 bytes)`, pc: `PC ← k`, operands: `0 ≤ k < 4M`,
+        bits: [`1`,`0`,`0`,`1`,`0`,`1`,`0`,`k`,`k`,`k`,`k`,`k`,`1`,`1`,`1`,`k`],
+        bitTypes: [`fixed`,`fixed`,`fixed`,`fixed`,`fixed`,`fixed`,`fixed`,`imm`,`imm`,`imm`,`imm`,`imm`,`fixed`,`fixed`,`fixed`,`imm`],
+        encType: `none`, baseOpcode: 0x940E,
+        flags: {I:`–`,T:`–`,H:`–`,S:`–`,V:`–`,N:`–`,Z:`–`,C:`–`},
+        flagNote: `不影響 SREG。`,
+        cycles: {AVRe:`4 / 5`,AVRxm:`3 / 4`,AVRxt:`3 / 4`,AVRrc:`N/A`},
+        cycleNote: `16-bit PC：AVRe 4 週期，AVRxm/AVRxt 3 週期；22-bit PC 多 1 週期。`,
+        example: `call init_uart   ; 呼叫任意位置之 UART 初始化副程式`
+      },
+      {
+        id: `ADIW`, nibble: `0x9`, mnemonic: `ADIW Rd+1:Rd, K`, titleZh: `暫存器對加立即數（16-bit）`,
+        group: `算術與邏輯`, operation: `Rd+1:Rd ← Rd+1:Rd + K`,
+        desc: `對四組高階暫存器對之一（R25:R24、X=R27:R26、Y=R29:R28、Z=R31:R30）加上 6 位元常數 K（0–63），極適合快速調整 16 位元指標。`,
+        words: `1 Word (2 bytes)`, pc: `PC ← PC + 1`, operands: `d ∈ {24,26,28,30}, 0 ≤ K ≤ 63`,
+        bits: [`1`,`0`,`0`,`1`,`0`,`1`,`1`,`0`,`K`,`K`,`d`,`d`,`K`,`K`,`K`,`K`],
+        bitTypes: [`fixed`,`fixed`,`fixed`,`fixed`,`fixed`,`fixed`,`fixed`,`fixed`,`imm`,`imm`,`d`,`d`,`imm`,`imm`,`imm`,`imm`],
+        encType: `adiw`, baseOpcode: 0x9600,
+        flags: {I:`–`,T:`–`,H:`–`,S:`N⊕V`,V:`↔`,N:`↔`,Z:`↔`,C:`↔`},
+        flagNote: `更新 S、V、N、Z、C。Z 僅在整個 16 位元結果為 0 時才設為 1。`,
+        cycles: {AVRe:`2`,AVRxm:`2`,AVRxt:`2`,AVRrc:`N/A`},
+        cycleNote: `AVRe/AVRxm/AVRxt 皆為 2 週期；AVRrc 不支援。`,
+        example: `adiw r28, 16     ; 將 16 位元 Y 指標一次向後推進 16 bytes`
+      },
+      {
+        id: `SBIW`, nibble: `0x9`, mnemonic: `SBIW Rd+1:Rd, K`, titleZh: `暫存器對減立即數（16-bit）`,
+        group: `算術與邏輯`, operation: `Rd+1:Rd ← Rd+1:Rd - K`,
+        desc: `對暫存器對（R25:R24、X、Y、Z）減去 6 位元常數 K（0–63），常用於 16 位元迴圈計數或堆疊指標退回。`,
+        words: `1 Word (2 bytes)`, pc: `PC ← PC + 1`, operands: `d ∈ {24,26,28,30}, 0 ≤ K ≤ 63`,
+        bits: [`1`,`0`,`0`,`1`,`0`,`1`,`1`,`1`,`K`,`K`,`d`,`d`,`K`,`K`,`K`,`K`],
+        bitTypes: [`fixed`,`fixed`,`fixed`,`fixed`,`fixed`,`fixed`,`fixed`,`fixed`,`imm`,`imm`,`d`,`d`,`imm`,`imm`,`imm`,`imm`],
+        encType: `adiw`, baseOpcode: 0x9700,
+        flags: {I:`–`,T:`–`,H:`–`,S:`N⊕V`,V:`↔`,N:`↔`,Z:`↔`,C:`↔`},
+        flagNote: `更新 S、V、N、Z、C。`,
+        cycles: {AVRe:`2`,AVRxm:`2`,AVRxt:`2`,AVRrc:`N/A`},
+        cycleNote: `AVRe/AVRxm/AVRxt 皆為 2 週期；AVRrc 不支援。`,
+        example: `sbiw r24, 1      ; 16 位元計數器減 1\nbrne wait_16     ; 若尚未歸零則繼續`
+      },
+      {
+        id: `CBI`, nibble: `0x9`, mnemonic: `CBI A, b`, titleZh: `清除低階 I/O 暫存器位元`,
+        group: `位元與旗標操作`, operation: `I/O(A, b) ← 0`,
+        desc: `原子性清除低階 I/O 空間（0x00–0x1F，對應資料位址 0x20–0x3F）指定暫存器的第 b 位元，不影響其他位元與旗標。`,
+        words: `1 Word (2 bytes)`, pc: `PC ← PC + 1`, operands: `0 ≤ A ≤ 31, 0 ≤ b ≤ 7`,
+        bits: [`1`,`0`,`0`,`1`,`1`,`0`,`0`,`0`,`A`,`A`,`A`,`A`,`A`,`b`,`b`,`b`],
+        bitTypes: [`fixed`,`fixed`,`fixed`,`fixed`,`fixed`,`fixed`,`fixed`,`fixed`,`imm`,`imm`,`imm`,`imm`,`imm`,`imm`,`imm`,`imm`],
+        encType: `io_a_b`, baseOpcode: 0x9800,
+        flags: {I:`–`,T:`–`,H:`–`,S:`–`,V:`–`,N:`–`,Z:`–`,C:`–`},
+        flagNote: `不影響 SREG；AVRxt 上僅需 1 週期。`,
+        cycles: {AVRe:`2`,AVRxm:`2`,AVRxt:`1`,AVRrc:`1`},
+        cycleNote: `AVRe/AVRxm 為 2 週期；AVRxt/AVRrc 為 1 週期。`,
+        example: `cbi  0x05, 5     ; 將 PORTB 第 5 腳位輸出設為低電位（Arduino D13 LED 熄滅）`
+      },
+      {
+        id: `SBI`, nibble: `0x9`, mnemonic: `SBI A, b`, titleZh: `設定低階 I/O 暫存器位元`,
+        group: `位元與旗標操作`, operation: `I/O(A, b) ← 1`,
+        desc: `原子性設定低階 I/O 空間（0x00–0x1F）指定暫存器的第 b 位元為 1，常用於單一 GPIO 腳位輸出高電位。`,
+        words: `1 Word (2 bytes)`, pc: `PC ← PC + 1`, operands: `0 ≤ A ≤ 31, 0 ≤ b ≤ 7`,
+        bits: [`1`,`0`,`0`,`1`,`1`,`0`,`1`,`0`,`A`,`A`,`A`,`A`,`A`,`b`,`b`,`b`],
+        bitTypes: [`fixed`,`fixed`,`fixed`,`fixed`,`fixed`,`fixed`,`fixed`,`fixed`,`imm`,`imm`,`imm`,`imm`,`imm`,`imm`,`imm`,`imm`],
+        encType: `io_a_b`, baseOpcode: 0x9A00,
+        flags: {I:`–`,T:`–`,H:`–`,S:`–`,V:`–`,N:`–`,Z:`–`,C:`–`},
+        flagNote: `不影響 SREG。`,
+        cycles: {AVRe:`2`,AVRxm:`2`,AVRxt:`1`,AVRrc:`1`},
+        cycleNote: `AVRe/AVRxm 為 2 週期；AVRxt/AVRrc 為 1 週期。`,
+        example: `sbi  0x04, 5     ; 將 DDRB.5 設為輸出模式\nsbi  0x05, 5     ; 將 PORTB.5 輸出設為高電位`
+      },
+      {
+        id: `SBIC`, nibble: `0x9`, mnemonic: `SBIC A, b`, titleZh: `若 I/O 位元為 0 則跳過下一指令`,
+        group: `分支與跳躍`, operation: `if (I/O(A,b) == 0) PC ← PC + 2 (或 3)`,
+        desc: `輪詢低階 I/O 暫存器（0x00–0x1F）的第 b 位元，若該位元為 0，則跳過緊接的下一條指令。`,
+        words: `1 Word (2 bytes)`, pc: `PC ← PC + 1 / 2 / 3`, operands: `0 ≤ A ≤ 31, 0 ≤ b ≤ 7`,
+        bits: [`1`,`0`,`0`,`1`,`1`,`0`,`0`,`1`,`A`,`A`,`A`,`A`,`A`,`b`,`b`,`b`],
+        bitTypes: [`fixed`,`fixed`,`fixed`,`fixed`,`fixed`,`fixed`,`fixed`,`fixed`,`imm`,`imm`,`imm`,`imm`,`imm`,`imm`,`imm`,`imm`],
+        encType: `io_a_b`, baseOpcode: 0x9900,
+        flags: {I:`–`,T:`–`,H:`–`,S:`–`,V:`–`,N:`–`,Z:`–`,C:`–`},
+        flagNote: `不影響 SREG，極適合輪詢 EEPROM EEPE 或輸入腳位。`,
+        cycles: {AVRe:`1 / 2 / 3`,AVRxm:`2 / 3 / 4`,AVRxt:`1 / 2 / 3`,AVRrc:`1 / 2`},
+        cycleNote: `依條件成立與下一指令字組長度決定。`,
+        example: `wait_ee:\n  sbic 0x1F, 1   ; 等待 EECR.EEPE 位元歸零\n  rjmp wait_ee   ; 若仍為 1 則持續等待`
+      },
+      {
+        id: `SBIS`, nibble: `0x9`, mnemonic: `SBIS A, b`, titleZh: `若 I/O 位元為 1 則跳過下一指令`,
+        group: `分支與跳躍`, operation: `if (I/O(A,b) == 1) PC ← PC + 2 (或 3)`,
+        desc: `測試低階 I/O 暫存器（0x00–0x1F）的第 b 位元，若為 1 則跳過下一條指令。`,
+        words: `1 Word (2 bytes)`, pc: `PC ← PC + 1 / 2 / 3`, operands: `0 ≤ A ≤ 31, 0 ≤ b ≤ 7`,
+        bits: [`1`,`0`,`0`,`1`,`1`,`0`,`1`,`1`,`A`,`A`,`A`,`A`,`A`,`b`,`b`,`b`],
+        bitTypes: [`fixed`,`fixed`,`fixed`,`fixed`,`fixed`,`fixed`,`fixed`,`fixed`,`imm`,`imm`,`imm`,`imm`,`imm`,`imm`,`imm`,`imm`],
+        encType: `io_a_b`, baseOpcode: 0x9B00,
+        flags: {I:`–`,T:`–`,H:`–`,S:`–`,V:`–`,N:`–`,Z:`–`,C:`–`},
+        flagNote: `不影響 SREG。`,
+        cycles: {AVRe:`1 / 2 / 3`,AVRxm:`2 / 3 / 4`,AVRxt:`1 / 2 / 3`,AVRrc:`1 / 2`},
+        cycleNote: `依條件成立與否為 1~3 週期。`,
+        example: `wait_btn:\n  sbis 0x09, 2   ; 檢查 PIND.2 是否為高電位\n  rjmp wait_btn  ; 若為低電位則繼續等待`
+      },
+      {
+        id: `MUL`, nibble: `0x9`, mnemonic: `MUL Rd, Rr`, titleZh: `無號數 8×8 硬體乘法`,
+        group: `算術與邏輯`, operation: `R1:R0 ← Rd × Rr (UU)`,
+        desc: `執行兩個 8 位元無號數的硬體乘法，16 位元乘積自動存入 R1（高位元組）與 R0（低位元組）。注意 C 語言編譯器假設 R1 恆為 0，ISR 或組合語言用完需歸零 R1。`,
+        words: `1 Word (2 bytes)`, pc: `PC ← PC + 1`, operands: `0 ≤ d ≤ 31, 0 ≤ r ≤ 31`,
+        bits: [`1`,`0`,`0`,`1`,`1`,`1`,`r`,`d`,`d`,`d`,`d`,`d`,`r`,`r`,`r`,`r`],
+        bitTypes: [`fixed`,`fixed`,`fixed`,`fixed`,`fixed`,`fixed`,`r`,`d`,`d`,`d`,`d`,`d`,`r`,`r`,`r`,`r`],
+        encType: `rd_rr`, baseOpcode: 0x9C00,
+        flags: {I:`–`,T:`–`,H:`–`,S:`–`,V:`–`,N:`–`,Z:`↔`,C:`R1(7)`},
+        flagNote: `若乘積為 0 則 Z=1；C 等於乘積第 15 位元（R1.7）。`,
+        cycles: {AVRe:`2`,AVRxm:`2`,AVRxt:`2`,AVRrc:`N/A`},
+        cycleNote: `僅 2 週期即可完成 8×8 硬體乘法；AVRrc 不支援硬體乘法器。`,
+        example: `ldi  r16, 12\nldi  r17, 10\nmul  r16, r17    ; R1:R0 = 120 (0x0078)\nmovw r24, r0     ; 搬移結果至 r25:r24\nclr  r1          ; 遵循 AVR ABI 慣例將 r1 歸零`
+      },
+
+      // === 0xA (1010) ===
+      {
+        id: `LDD_Y_HI`, nibble: `0xA`, mnemonic: `LDD Rd, Y+q (32 ≤ q ≤ 63)`, titleZh: `Y 指標大位移間接載入（q[5]=1）`,
+        group: `資料傳輸與定址`, operation: `Rd ← DS(Y + q)`,
+        desc: `與 0x8 的 LDD Rd, Y+q 為同一家族指令（10q0 qq0d dddd 1qqq）。當位移量 q 介於 32 至 63 之間時，Bit 13（即 q 的最高位元）為 1，使得操作碼高四位由 0x8 變為 0xA（1010）。`,
+        words: `1 Word (2 bytes)`, pc: `PC ← PC + 1`, operands: `0 ≤ d ≤ 31, 32 ≤ q ≤ 63`,
+        bits: [`1`,`0`,`1`,`0`,`q`,`q`,`0`,`d`,`d`,`d`,`d`,`d`,`1`,`q`,`q`,`q`],
+        bitTypes: [`fixed`,`fixed`,`fixed`,`fixed`,`imm`,`imm`,`fixed`,`d`,`d`,`d`,`d`,`d`,`fixed`,`imm`,`imm`,`imm`],
+        encType: `yz_q_hi`, baseOpcode: 0xA008,
+        flags: {I:`–`,T:`–`,H:`–`,S:`–`,V:`–`,N:`–`,Z:`–`,C:`–`},
+        flagNote: `不影響任何 SREG 旗標。`,
+        cycles: {AVRe:`2`,AVRxm:`3`,AVRxt:`2`,AVRrc:`N/A`},
+        cycleNote: `AVRe/AVRxt 2 週期，AVRxm 3 週期。`,
+        example: `ldd  r16, Y+40   ; 存取大型堆疊框架或緩衝區中偏移 40 之位元組（Opcode 高四位為 0xA）`
+      },
+      {
+        id: `LDD_Z_HI`, nibble: `0xA`, mnemonic: `LDD Rd, Z+q (32 ≤ q ≤ 63)`, titleZh: `Z 指標大位移間接載入（q[5]=1）`,
+        group: `資料傳輸與定址`, operation: `Rd ← DS(Z + q)`,
+        desc: `與 0x8 的 LDD Rd, Z+q 共用同一編碼公式（10q0 qq0d dddd 0qqq）。當 32 ≤ q ≤ 63 時，Bit 13（q[5]）為 1，使得操作碼高四位為 0xA（1010）。`,
+        words: `1 Word (2 bytes)`, pc: `PC ← PC + 1`, operands: `0 ≤ d ≤ 31, 32 ≤ q ≤ 63`,
+        bits: [`1`,`0`,`1`,`0`,`q`,`q`,`0`,`d`,`d`,`d`,`d`,`d`,`0`,`q`,`q`,`q`],
+        bitTypes: [`fixed`,`fixed`,`fixed`,`fixed`,`imm`,`imm`,`fixed`,`d`,`d`,`d`,`d`,`d`,`fixed`,`imm`,`imm`,`imm`],
+        encType: `yz_q_hi`, baseOpcode: 0xA000,
+        flags: {I:`–`,T:`–`,H:`–`,S:`–`,V:`–`,N:`–`,Z:`–`,C:`–`},
+        flagNote: `不影響任何 SREG 旗標。`,
+        cycles: {AVRe:`2`,AVRxm:`3`,AVRxt:`2`,AVRrc:`N/A`},
+        cycleNote: `AVRe/AVRxt 2 週期，AVRxm 3 週期。`,
+        example: `ldd  r18, Z+36   ; 讀取 Z 指標基底偏移 +36 之資料欄位`
+      },
+      {
+        id: `STD_Y_HI`, nibble: `0xA`, mnemonic: `STD Y+q, Rr (32 ≤ q ≤ 63)`, titleZh: `Y 指標大位移間接儲存（q[5]=1）`,
+        group: `資料傳輸與定址`, operation: `DS(Y + q) ← Rr`,
+        desc: `與 0x8 的 STD Y+q, Rr 共用編碼公式（10q0 qq1r rrrr 1qqq）。當 32 ≤ q ≤ 63 時，q[5]=1 使操作碼高四位落於 0xA（1010）。`,
+        words: `1 Word (2 bytes)`, pc: `PC ← PC + 1`, operands: `0 ≤ r ≤ 31, 32 ≤ q ≤ 63`,
+        bits: [`1`,`0`,`1`,`0`,`q`,`q`,`1`,`r`,`r`,`r`,`r`,`r`,`1`,`q`,`q`,`q`],
+        bitTypes: [`fixed`,`fixed`,`fixed`,`fixed`,`imm`,`imm`,`fixed`,`r`,`r`,`r`,`r`,`r`,`fixed`,`imm`,`imm`,`imm`],
+        encType: `yz_q_rr_hi`, baseOpcode: 0xA208,
+        flags: {I:`–`,T:`–`,H:`–`,S:`–`,V:`–`,N:`–`,Z:`–`,C:`–`},
+        flagNote: `不影響任何 SREG 旗標。`,
+        cycles: {AVRe:`2`,AVRxm:`2`,AVRxt:`1`,AVRrc:`N/A`},
+        cycleNote: `AVRe/AVRxm 為 2 週期，AVRxt 為 1 週期。`,
+        example: `std  Y+52, r16   ; 將 r16 存入 Y+52 區域變數位置`
+      },
+      {
+        id: `STD_Z_HI`, nibble: `0xA`, mnemonic: `STD Z+q, Rr (32 ≤ q ≤ 63)`, titleZh: `Z 指標大位移間接儲存（q[5]=1）`,
+        group: `資料傳輸與定址`, operation: `DS(Z + q) ← Rr`,
+        desc: `與 0x8 的 STD Z+q, Rr 為同一家族指令（10q0 qq1r rrrr 0qqq）。當位移量 32 ≤ q ≤ 63 時，q[5]=1 致使高四位成為 0xA（1010）。`,
+        words: `1 Word (2 bytes)`, pc: `PC ← PC + 1`, operands: `0 ≤ r ≤ 31, 32 ≤ q ≤ 63`,
+        bits: [`1`,`0`,`1`,`0`,`q`,`q`,`1`,`r`,`r`,`r`,`r`,`r`,`0`,`q`,`q`,`q`],
+        bitTypes: [`fixed`,`fixed`,`fixed`,`fixed`,`imm`,`imm`,`fixed`,`r`,`r`,`r`,`r`,`r`,`fixed`,`imm`,`imm`,`imm`],
+        encType: `yz_q_rr_hi`, baseOpcode: 0xA200,
+        flags: {I:`–`,T:`–`,H:`–`,S:`–`,V:`–`,N:`–`,Z:`–`,C:`–`},
+        flagNote: `不影響任何 SREG 旗標。`,
+        cycles: {AVRe:`2`,AVRxm:`2`,AVRxt:`1`,AVRrc:`N/A`},
+        cycleNote: `AVRe/AVRxm 為 2 週期，AVRxt 僅需 1 週期。`,
+        example: `std  Z+48, r18   ; 將 r18 寫入 Z+48 位址（Opcode 高四位為 0xA）`
+      },
+
+      // === 0xB ===
+      {
+        id: `IN`, nibble: `0xB`, mnemonic: `IN Rd, A`, titleZh: `自 I/O 空間讀入暫存器`,
+        group: `資料傳輸與定址`, operation: `Rd ← I/O(A)`,
+        desc: `從 64 個標準 I/O 暫存器位址（0x00–0x3F，相當於資料空間 0x20–0x5F）快速讀取 1 位元組至 Rd。注意 I/O 位址比資料空間偏移少 0x20（如 MCUCR 資料偏移 0x55 對應 I/O 位址 0x35）。`,
+        words: `1 Word (2 bytes)`, pc: `PC ← PC + 1`, operands: `0 ≤ d ≤ 31, 0 ≤ A ≤ 63`,
+        bits: [`1`,`0`,`1`,`1`,`0`,`A`,`A`,`d`,`d`,`d`,`d`,`d`,`A`,`A`,`A`,`A`],
+        bitTypes: [`fixed`,`fixed`,`fixed`,`fixed`,`fixed`,`imm`,`imm`,`d`,`d`,`d`,`d`,`d`,`imm`,`imm`,`imm`,`imm`],
+        encType: `io6_rd`, baseOpcode: 0xB000,
+        flags: {I:`–`,T:`–`,H:`–`,S:`–`,V:`–`,N:`–`,Z:`–`,C:`–`},
+        flagNote: `單週期完成，不影響 SREG。`,
+        cycles: {AVRe:`1`,AVRxm:`1`,AVRxt:`1`,AVRrc:`1`},
+        cycleNote: `全架構皆為 1 週期。`,
+        example: `in   r16, 0x3F   ; 讀取 SREG（I/O 位址 0x3F，對應資料空間 0x5F）\nin   r17, 0x35   ; 讀取 MCUCR（I/O 位址 0x35，對應資料空間 0x55）`
+      },
+      {
+        id: `OUT`, nibble: `0xB`, mnemonic: `OUT A, Rr`, titleZh: `輸出暫存器至 I/O 空間`,
+        group: `資料傳輸與定址`, operation: `I/O(A) ← Rr`,
+        desc: `將來源暫存器 Rr 之數值寫入 64 個標準 I/O 暫存器（0x00–0x3F）之一，單週期即可完成周邊控制或 GPIO 輸出。`,
+        words: `1 Word (2 bytes)`, pc: `PC ← PC + 1`, operands: `0 ≤ r ≤ 31, 0 ≤ A ≤ 63`,
+        bits: [`1`,`0`,`1`,`1`,`1`,`A`,`A`,`r`,`r`,`r`,`r`,`r`,`A`,`A`,`A`,`A`],
+        bitTypes: [`fixed`,`fixed`,`fixed`,`fixed`,`fixed`,`imm`,`imm`,`r`,`r`,`r`,`r`,`r`,`imm`,`imm`,`imm`,`imm`],
+        encType: `io6_rr`, baseOpcode: 0xB800,
+        flags: {I:`–`,T:`–`,H:`–`,S:`–`,V:`–`,N:`–`,Z:`–`,C:`–`},
+        flagNote: `不影響 SREG（除非 A 為 0x3F SREG 本身）。`,
+        cycles: {AVRe:`1`,AVRxm:`1`,AVRxt:`1`,AVRrc:`1`},
+        cycleNote: `全架構單週期。`,
+        example: `clr  r16         ; 清除 r16\nser  r17         ; 將 r17 設為 0xFF\nout  0x18, r16   ; 寫入全 0 至 Port B (0x18)\nnop              ; 延遲 1 週期\nout  0x18, r17   ; 寫入全 1 至 Port B`
+      },
+
+      // === 0xC ===
+      {
+        id: `RJMP`, nibble: `0xC`, mnemonic: `RJMP k`, titleZh: `相對無條件跳躍`,
+        group: `分支與跳躍`, operation: `PC ← PC + k + 1`,
+        desc: `執行相對跳躍至目標位址 PC + k + 1。12 位元有號位移 k 範圍為 -2048 至 +2047 個字組。在 8KB Flash 以內的裝置可覆蓋全部程式空間。`,
+        words: `1 Word (2 bytes)`, pc: `PC ← PC + k + 1`, operands: `-2048 ≤ k ≤ 2047`,
+        bits: [`1`,`1`,`0`,`0`,`k`,`k`,`k`,`k`,`k`,`k`,`k`,`k`,`k`,`k`,`k`,`k`],
+        bitTypes: [`fixed`,`fixed`,`fixed`,`fixed`,`imm`,`imm`,`imm`,`imm`,`imm`,`imm`,`imm`,`imm`,`imm`,`imm`,`imm`,`imm`],
+        encType: `k12`, baseOpcode: 0xC000,
+        flags: {I:`–`,T:`–`,H:`–`,S:`–`,V:`–`,N:`–`,Z:`–`,C:`–`},
+        flagNote: `不影響 SREG。比雙字組 JMP 更節省 Flash 與週期數。`,
+        cycles: {AVRe:`2`,AVRxm:`2`,AVRxt:`2`,AVRrc:`2`},
+        cycleNote: `全架構皆為 2 週期。`,
+        example: `main_loop:\n  rcall read_adc\n  rjmp  main_loop ; 無條件跳回主迴圈起點（k 為負值偏移）`
+      },
+
+      // === 0xD ===
+      {
+        id: `RCALL`, nibble: `0xD`, mnemonic: `RCALL k`, titleZh: `相對副程式呼叫`,
+        group: `分支與跳躍`, operation: `STACK ← PC + 1, PC ← PC + k + 1`,
+        desc: `將下一條指令位址（PC + 1）推入堆疊，並跳躍至 PC + k + 1。支援 -2048 至 +2047 字組範圍，且比 CALL 更省程式碼空間。`,
+        words: `1 Word (2 bytes)`, pc: `PC ← PC + k + 1`, operands: `-2048 ≤ k ≤ 2047`,
+        bits: [`1`,`1`,`0`,`1`,`k`,`k`,`k`,`k`,`k`,`k`,`k`,`k`,`k`,`k`,`k`,`k`],
+        bitTypes: [`fixed`,`fixed`,`fixed`,`fixed`,`imm`,`imm`,`imm`,`imm`,`imm`,`imm`,`imm`,`imm`,`imm`,`imm`,`imm`,`imm`],
+        encType: `k12`, baseOpcode: 0xD000,
+        flags: {I:`–`,T:`–`,H:`–`,S:`–`,V:`–`,N:`–`,Z:`–`,C:`–`},
+        flagNote: `不影響 SREG。執行前必須已在 Reset 常式初始化堆疊指標 SP。`,
+        cycles: {AVRe:`3 / 4`,AVRxm:`2 / 3`,AVRxt:`2 / 3`,AVRrc:`3`},
+        cycleNote: `16-bit PC：AVRe 3 週期，AVRxm/AVRxt 2 週期；22-bit PC 多 1 週期。`,
+        example: `rcall delay_10ms ; 呼叫附近的 10ms 延遲副程式\n; 副程式執行 RET 後將回到此處繼續`
+      },
+
+      // === 0xE ===
+      {
+        id: `LDI`, nibble: `0xE`, mnemonic: `LDI Rd, K (SER)`, titleZh: `載入 8 位元立即數至暫存器`,
+        group: `資料傳輸與定址`, operation: `Rd ← K`,
+        desc: `將 8 位元常數 K（0x00–0xFF）直接載入高階工作暫存器 Rd（僅限 R16–R31）。當 K = 0xFF 時亦可寫作組譯器別名 SER Rd。`,
+        words: `1 Word (2 bytes)`, pc: `PC ← PC + 1`, operands: `16 ≤ d ≤ 31, 0 ≤ K ≤ 255`,
+        bits: [`1`,`1`,`1`,`0`,`K`,`K`,`K`,`K`,`d`,`d`,`d`,`d`,`K`,`K`,`K`,`K`],
+        bitTypes: [`fixed`,`fixed`,`fixed`,`fixed`,`imm`,`imm`,`imm`,`imm`,`d`,`d`,`d`,`d`,`imm`,`imm`,`imm`,`imm`],
+        encType: `rd16_k8`, baseOpcode: 0xE000,
+        flags: {I:`–`,T:`–`,H:`–`,S:`–`,V:`–`,N:`–`,Z:`–`,C:`–`},
+        flagNote: `不影響任何 SREG 旗標。R0–R15 無法使用 LDI 直接給值。`,
+        cycles: {AVRe:`1`,AVRxm:`1`,AVRxt:`1`,AVRrc:`1`},
+        cycleNote: `全架構單週期。`,
+        example: `ldi  r16, 0xFF   ; 初始化堆疊指標低位元組\nout  0x3D, r16   ; 寫入 SPL\nser  r17         ; SER 別名：等同 ldi r17, 0xFF`
+      },
+
+      // === 0xF ===
+      {
+        id: `BRBS`, nibble: `0xF`, mnemonic: `BRBS s, k (BREQ / BRCS / BRVS...)`, titleZh: `若 SREG 指定位元為 1 則分支`,
+        group: `分支與跳躍`, operation: `if (SREG(s) == 1) PC ← PC + k + 1`,
+        desc: `檢查 SREG 第 s 位元是否為 1，若成立則相對跳躍 PC + k + 1（-64 ≤ k ≤ +63）。常見助記符：BRCS/BRLO(0)、BREQ(1)、BRMI(2)、BRVS(3)、BRLT(4)、BRHS(5)、BRTS(6)、BRIE(7)。`,
+        words: `1 Word (2 bytes)`, pc: `PC ← PC + 1 / PC + k + 1`, operands: `0 ≤ s ≤ 7, -64 ≤ k ≤ 63`,
+        bits: [`1`,`1`,`1`,`1`,`0`,`0`,`k`,`k`,`k`,`k`,`k`,`k`,`k`,`s`,`s`,`s`],
+        bitTypes: [`fixed`,`fixed`,`fixed`,`fixed`,`fixed`,`fixed`,`imm`,`imm`,`imm`,`imm`,`imm`,`imm`,`imm`,`imm`,`imm`,`imm`],
+        encType: `br_k7_s`, baseOpcode: 0xF000,
+        flags: {I:`–`,T:`–`,H:`–`,S:`–`,V:`–`,N:`–`,Z:`–`,C:`–`},
+        flagNote: `僅測試旗標，本身不更改 SREG。`,
+        cycles: {AVRe:`1 / 2`,AVRxm:`1 / 2`,AVRxt:`1 / 2`,AVRrc:`1 / 2`},
+        cycleNote: `條件不成立（False）1 週期；條件成立（True）2 週期。`,
+        example: `add  r3, r4\nbrvs overfl      ; 等同 brbs 3, overfl：若溢位旗標 V=1 則分支\n... \noverfl: nop`
+      },
+      {
+        id: `BRBC`, nibble: `0xF`, mnemonic: `BRBC s, k (BRNE / BRCC / BRGE...)`, titleZh: `若 SREG 指定位元為 0 則分支`,
+        group: `分支與跳躍`, operation: `if (SREG(s) == 0) PC ← PC + k + 1`,
+        desc: `檢查 SREG 第 s 位元是否為 0，若成立則相對跳躍 PC + k + 1（-64 ≤ k ≤ +63）。常見助記符：BRCC/BRSH(0)、BRNE(1)、BRPL(2)、BRVC(3)、BRGE(4)、BRHC(5)、BRTC(6)、BRID(7)。`,
+        words: `1 Word (2 bytes)`, pc: `PC ← PC + 1 / PC + k + 1`, operands: `0 ≤ s ≤ 7, -64 ≤ k ≤ 63`,
+        bits: [`1`,`1`,`1`,`1`,`0`,`1`,`k`,`k`,`k`,`k`,`k`,`k`,`k`,`s`,`s`,`s`],
+        bitTypes: [`fixed`,`fixed`,`fixed`,`fixed`,`fixed`,`fixed`,`imm`,`imm`,`imm`,`imm`,`imm`,`imm`,`imm`,`imm`,`imm`,`imm`],
+        encType: `br_k7_s`, baseOpcode: 0xF400,
+        flags: {I:`–`,T:`–`,H:`–`,S:`–`,V:`–`,N:`–`,Z:`–`,C:`–`},
+        flagNote: `不更改 SREG。BRNE 與 BRGE 為迴圈與比較最常用分支。`,
+        cycles: {AVRe:`1 / 2`,AVRxm:`1 / 2`,AVRxt:`1 / 2`,AVRrc:`1 / 2`},
+        cycleNote: `條件不成立 1 週期；條件成立 2 週期。`,
+        example: `dec  r16\nbrne loop        ; 等同 brbc 1, loop：若零旗標 Z=0 則繼續迴圈`
+      },
+      {
+        id: `BLD`, nibble: `0xF`, mnemonic: `BLD Rd, b`, titleZh: `從 T 旗標載入位元至暫存器`,
+        group: `位元與旗標操作`, operation: `Rd(b) ← T`,
+        desc: `將 SREG 中的 T（位元複製暫存）旗標值複製到目的暫存器 Rd 的第 b 位元，其餘位元不變。常搭配 BST 用於跨暫存器位元搬移。`,
+        words: `1 Word (2 bytes)`, pc: `PC ← PC + 1`, operands: `0 ≤ d ≤ 31, 0 ≤ b ≤ 7`,
+        bits: [`1`,`1`,`1`,`1`,`1`,`0`,`0`,`d`,`d`,`d`,`d`,`d`,`0`,`b`,`b`,`b`],
+        bitTypes: [`fixed`,`fixed`,`fixed`,`fixed`,`fixed`,`fixed`,`fixed`,`d`,`d`,`d`,`d`,`d`,`fixed`,`imm`,`imm`,`imm`],
+        encType: `rd_b`, baseOpcode: 0xF800,
+        flags: {I:`–`,T:`–`,H:`–`,S:`–`,V:`–`,N:`–`,Z:`–`,C:`–`},
+        flagNote: `不更動 SREG 旗標。`,
+        cycles: {AVRe:`1`,AVRxm:`1`,AVRxt:`1`,AVRrc:`1`},
+        cycleNote: `全架構單週期。`,
+        example: `bst  r16, 0      ; 將 r16.0 複製到 T 旗標\nbld  r17, 7      ; 將 T 旗標寫入 r17.7（完成跨暫存器單一位元複製）`
+      },
+      {
+        id: `BST`, nibble: `0xF`, mnemonic: `BST Rr, b`, titleZh: `儲存暫存器位元至 T 旗標`,
+        group: `位元與旗標操作`, operation: `T ← Rr(b)`,
+        desc: `將來源暫存器 Rr 的第 b 位元複製到 SREG 的 T 旗標，可用於後續 BLD、BRTS 或 BRTC 條件判斷。`,
+        words: `1 Word (2 bytes)`, pc: `PC ← PC + 1`, operands: `0 ≤ r ≤ 31, 0 ≤ b ≤ 7`,
+        bits: [`1`,`1`,`1`,`1`,`1`,`0`,`1`,`r`,`r`,`r`,`r`,`r`,`0`,`b`,`b`,`b`],
+        bitTypes: [`fixed`,`fixed`,`fixed`,`fixed`,`fixed`,`fixed`,`fixed`,`r`,`r`,`r`,`r`,`r`,`fixed`,`imm`,`imm`,`imm`],
+        encType: `rr_at_d_b`, baseOpcode: 0xFA00,
+        flags: {I:`–`,T:`Rr(b)`,H:`–`,S:`–`,V:`–`,N:`–`,Z:`–`,C:`–`},
+        flagNote: `僅更新 T 旗標。`,
+        cycles: {AVRe:`1`,AVRxm:`1`,AVRxt:`1`,AVRrc:`1`},
+        cycleNote: `全架構單週期。`,
+        example: `bst  r16, 3      ; 取出 r16 第 3 位元存入 T\nbrts bit3_high   ; 若 T=1 則分支`
+      },
+      {
+        id: `SBRC`, nibble: `0xF`, mnemonic: `SBRC Rr, b`, titleZh: `若暫存器位元為 0 則跳過下一指令`,
+        group: `分支與跳躍`, operation: `if (Rr(b) == 0) PC ← PC + 2 (或 3)`,
+        desc: `測試任意暫存器 Rr（R0–R31）的第 b 位元，若為 0 則跳過下一條指令，適合用於對延伸 I/O 讀回之暫存器值進行位元分支。`,
+        words: `1 Word (2 bytes)`, pc: `PC ← PC + 1 / 2 / 3`, operands: `0 ≤ r ≤ 31, 0 ≤ b ≤ 7`,
+        bits: [`1`,`1`,`1`,`1`,`1`,`1`,`0`,`r`,`r`,`r`,`r`,`r`,`0`,`b`,`b`,`b`],
+        bitTypes: [`fixed`,`fixed`,`fixed`,`fixed`,`fixed`,`fixed`,`fixed`,`r`,`r`,`r`,`r`,`r`,`fixed`,`imm`,`imm`,`imm`],
+        encType: `rr_at_d_b`, baseOpcode: 0xFC00,
+        flags: {I:`–`,T:`–`,H:`–`,S:`–`,V:`–`,N:`–`,Z:`–`,C:`–`},
+        flagNote: `不影響任何 SREG 旗標。`,
+        cycles: {AVRe:`1 / 2 / 3`,AVRxm:`1 / 2 / 3`,AVRxt:`1 / 2 / 3`,AVRrc:`1 / 2`},
+        cycleNote: `不跳過 1 週期；跳過 1-word 指令 2 週期；跳過 2-word 指令 3 週期。`,
+        example: `lds  r16, 0x00C0 ; 讀取 UCSR0A 狀態\nsbrc r16, 5      ; 若 UDRE0 (bit 5) 為 0 代表緩衝區未空\nrjmp wait_tx     ; 持續等待傳送緩衝區就緒`
+      },
+      {
+        id: `SBRS`, nibble: `0xF`, mnemonic: `SBRS Rr, b`, titleZh: `若暫存器位元為 1 則跳過下一指令`,
+        group: `分支與跳躍`, operation: `if (Rr(b) == 1) PC ← PC + 2 (或 3)`,
+        desc: `測試任意暫存器 Rr（R0–R31）的第 b 位元，若為 1 則跳過緊接的下一條指令。`,
+        words: `1 Word (2 bytes)`, pc: `PC ← PC + 1 / 2 / 3`, operands: `0 ≤ r ≤ 31, 0 ≤ b ≤ 7`,
+        bits: [`1`,`1`,`1`,`1`,`1`,`1`,`1`,`r`,`r`,`r`,`r`,`r`,`0`,`b`,`b`,`b`],
+        bitTypes: [`fixed`,`fixed`,`fixed`,`fixed`,`fixed`,`fixed`,`fixed`,`r`,`r`,`r`,`r`,`r`,`fixed`,`imm`,`imm`,`imm`],
+        encType: `rr_at_d_b`, baseOpcode: 0xFE00,
+        flags: {I:`–`,T:`–`,H:`–`,S:`–`,V:`–`,N:`–`,Z:`–`,C:`–`},
+        flagNote: `不影響任何 SREG 旗標。`,
+        cycles: {AVRe:`1 / 2 / 3`,AVRxm:`1 / 2 / 3`,AVRxt:`1 / 2 / 3`,AVRrc:`1 / 2`},
+        cycleNote: `不跳過 1 週期；跳過 1-word 2 週期；跳過 2-word 3 週期。`,
+        example: `in   r16, 0x16   ; 讀取狀態旗標\nsbrs r16, 7      ; 若 bit 7 已設為 1 則跳過錯誤處理\nrjmp err_handler`
+      }
+    ];
+
+    // App State
+    let selectedNibble = `ALL`;
+    let selectedGroup = `ALL`;
+    let selectedCore = `AVRe`;
+    let activeFlags = [];
+    let selectedInstructionId = `LD_Y`;
+
+    // Initialize on load
+    document.addEventListener(`DOMContentLoaded`, function () {
+      const totalEl = document.getElementById(`kpi-total-count`);
+      if (totalEl) totalEl.textContent = String(INSTRUCTIONS.length);
+      renderNibbleMatrix();
+      applyFilters();
+      selectById(selectedInstructionId);
+    });
+
+    function countForNibble(hex) {
+      return INSTRUCTIONS.filter(function (item) {
+        return item.nibble === hex || (item.extraNibbles && item.extraNibbles.indexOf(hex) !== -1);
+      }).length;
+    }
+
+    function renderNibbleMatrix() {
+      const container = document.getElementById(`nibble-matrix`);
+      if (!container) return;
+      let html = ``;
+      for (let i = 0; i < NIBBLE_META.length; i++) {
+        const m = NIBBLE_META[i];
+        const count = countForNibble(m.hex);
+        const isSelected = selectedNibble === m.hex;
+        const cls = `nibble-cell` + (isSelected ? ` is-selected` : ``) + (m.hex === `0x8` ? ` is-highlight-0x8` : ``);
+        html += `<button type="button" class="${cls}" onclick="toggleNibble('${m.hex}')" aria-pressed="${isSelected}">`;
+        html += `<div class="nibble-top"><span class="nibble-hex">${m.hex}</span><span class="nibble-bin">${m.bin}</span></div>`;
+        html += `<div class="nibble-desc">${m.title}</div>`;
+        html += `<div class="nibble-count">${count} 筆指令</div>`;
+        html += `</button>`;
+      }
+      container.innerHTML = html;
+    }
+
+    function toggleNibble(hex) {
+      selectedNibble = (selectedNibble === hex) ? `ALL` : hex;
+      renderNibbleMatrix();
+      applyFilters();
+    }
+
+    function toggleFlagFilter(flag) {
+      const idx = activeFlags.indexOf(flag);
+      if (idx === -1) {
+        activeFlags.push(flag);
+      } else {
+        activeFlags.splice(idx, 1);
+      }
+      const chips = document.querySelectorAll(`.flag-chip`);
+      for (let i = 0; i < chips.length; i++) {
+        const f = chips[i].getAttribute(`data-flag`);
+        if (activeFlags.indexOf(f) !== -1) {
+          chips[i].classList.add(`is-active`);
+        } else {
+          chips[i].classList.remove(`is-active`);
+        }
+      }
+      applyFilters();
+    }
+
+    function onCoreChange() {
+      const sel = document.getElementById(`core-select`);
+      if (!sel) return;
+      selectedCore = sel.value;
+      const kpiCore = document.getElementById(`kpi-core-name`);
+      const thCore = document.getElementById(`th-core-label`);
+      if (kpiCore) kpiCore.textContent = selectedCore;
+      if (thCore) thCore.textContent = selectedCore;
+      applyFilters();
+      const current = findInstructionById(selectedInstructionId);
+      if (current) renderInspector(current);
+    }
+
+    function resetAllFilters() {
+      selectedNibble = `ALL`;
+      selectedGroup = `ALL`;
+      activeFlags = [];
+      const searchEl = document.getElementById(`search-input`);
+      const groupEl = document.getElementById(`group-select`);
+      if (searchEl) searchEl.value = ``;
+      if (groupEl) groupEl.value = `ALL`;
+      const chips = document.querySelectorAll(`.flag-chip`);
+      for (let i = 0; i < chips.length; i++) {
+        chips[i].classList.remove(`is-active`);
+      }
+      renderNibbleMatrix();
+      applyFilters();
+    }
+
+    function applyFilters() {
+      const searchEl = document.getElementById(`search-input`);
+      const groupEl = document.getElementById(`group-select`);
+      const query = searchEl ? searchEl.value.trim().toLowerCase() : ``;
+      selectedGroup = groupEl ? groupEl.value : `ALL`;
+
+      const filtered = INSTRUCTIONS.filter(function (inst) {
+        if (selectedNibble !== `ALL`) {
+          const matchesNibble = inst.nibble === selectedNibble || (inst.extraNibbles && inst.extraNibbles.indexOf(selectedNibble) !== -1);
+          if (!matchesNibble) return false;
+        }
+        if (selectedGroup !== `ALL` && inst.group !== selectedGroup) {
+          return false;
+        }
+        if (activeFlags.length > 0) {
+          for (let i = 0; i < activeFlags.length; i++) {
+            const fl = activeFlags[i];
+            if (!inst.flags[fl] || inst.flags[fl] === `–`) return false;
+          }
+        }
+        if (query !== ``) {
+          const nibbleObj = NIBBLE_META.find(function (n) { return n.hex === inst.nibble; });
+          const binStr = nibbleObj ? nibbleObj.bin : ``;
+          const haystack = (
+            inst.nibble + ` ` +
+            binStr + ` ` +
+            inst.mnemonic + ` ` +
+            inst.titleZh + ` ` +
+            inst.group + ` ` +
+            inst.operation + ` ` +
+            inst.desc
+          ).toLowerCase();
+          if (haystack.indexOf(query) === -1) return false;
+        }
+        return true;
+      });
+
+      const countEl = document.getElementById(`kpi-filtered-count`);
+      if (countEl) countEl.textContent = String(filtered.length);
+
+      const summaryEl = document.getElementById(`active-filter-summary`);
+      if (summaryEl) {
+        const parts = [];
+        if (selectedNibble !== `ALL`) parts.push(`High Nibble: ${selectedNibble}`);
+        if (selectedGroup !== `ALL`) parts.push(`分組: ${selectedGroup}`);
+        if (activeFlags.length > 0) parts.push(`旗標: ${activeFlags.join(`, `)}`);
+        if (query !== ``) parts.push(`搜尋: "${query}"`);
+        summaryEl.textContent = parts.length > 0 ? `篩選條件（${parts.join(` | `)}）— 共 ${filtered.length} 筆` : `顯示全部 0x0–0xF 指令（共 ${filtered.length} 筆）`;
+      }
+
+      renderTable(filtered);
+    }
+
+    function getAffectedFlagsString(flagsObj) {
+      const order = [`I`, `T`, `H`, `S`, `V`, `N`, `Z`, `C`];
+      const hit = [];
+      for (let i = 0; i < order.length; i++) {
+        const k = order[i];
+        if (flagsObj[k] && flagsObj[k] !== `–`) hit.push(k);
+      }
+      return hit.length > 0 ? hit.join(`, `) : `無 (None)`;
+    }
+
+    function renderTable(list) {
+      const tbody = document.getElementById(`instruction-tbody`);
+      const tableWrap = document.getElementById(`table-container`);
+      const emptyEl = document.getElementById(`empty-state`);
+      if (!tbody || !tableWrap || !emptyEl) return;
+
+      if (list.length === 0) {
+        tableWrap.style.display = `none`;
+        emptyEl.style.display = `block`;
+        tbody.innerHTML = ``;
+        return;
+      }
+
+      tableWrap.style.display = `block`;
+      emptyEl.style.display = `none`;
+
+      let html = ``;
+      for (let i = 0; i < list.length; i++) {
+        const item = list[i];
+        const isSel = item.id === selectedInstructionId;
+        const nibbleLabel = item.extraNibbles ? `${item.nibble} / ${item.extraNibbles.join(`/`)}` : item.nibble;
+        const flagStr = getAffectedFlagsString(item.flags);
+        const cyc = item.cycles[selectedCore] || `–`;
+        html += `<tr class="${isSel ? `is-selected` : ``}" onclick="selectById('${item.id}')">`;
+        html += `<td class="td-nibble">${nibbleLabel}</td>`;
+        html += `<td><div class="td-mnemonic">${item.mnemonic}</div><div style="font-size:0.75rem;color:var(--on-surface-variant);font-family:var(--font-label);">${item.operation}</div></td>`;
+        html += `<td><div style="font-weight:500;">${item.titleZh}</div><div style="font-size:0.75rem;color:var(--on-surface-variant);">${item.group}</div></td>`;
+        html += `<td class="td-flags">${flagStr}</td>`;
+        html += `<td class="td-cycles">${cyc}</td>`;
+        html += `</tr>`;
+      }
+      tbody.innerHTML = html;
+    }
+
+    function findInstructionById(id) {
+      for (let i = 0; i < INSTRUCTIONS.length; i++) {
+        if (INSTRUCTIONS[i].id === id) return INSTRUCTIONS[i];
+      }
+      return null;
+    }
+
+    function selectById(id) {
+      const inst = findInstructionById(id);
+      if (!inst) return;
+      selectedInstructionId = id;
+      const rows = document.querySelectorAll(`#instruction-tbody tr`);
+      for (let i = 0; i < rows.length; i++) {
+        rows[i].classList.remove(`is-selected`);
+      }
+      applyFilters();
+      renderInspector(inst);
+    }
+
+    function renderInspector(inst) {
+      const nibbleObj = NIBBLE_META.find(function (n) { return n.hex === inst.nibble; });
+      const binStr = nibbleObj ? nibbleObj.bin : ``;
+      const nibbleText = inst.extraNibbles
+        ? `OPCODE ${inst.nibble} (${binStr}) / ${inst.extraNibbles.join(`/`)}`
+        : `OPCODE ${inst.nibble} (${binStr})`;
+
+      setText(`det-nibble-badge`, nibbleText);
+      setText(`det-mnemonic`, inst.mnemonic);
+      setText(`det-title-zh`, inst.titleZh);
+      setText(`det-group`, inst.group);
+      setText(`det-operation`, inst.operation);
+      setText(`det-desc`, inst.desc);
+      setText(`det-words`, inst.words);
+      setText(`det-pc`, inst.pc);
+      setText(`det-operands`, inst.operands);
+      setText(`det-sreg-note`, inst.flagNote);
+      setText(`det-cycles-note`, inst.cycleNote);
+      setText(`det-example`, inst.example);
+      setText(`copy-feedback`, ``);
+
+      // Render 16-bit opcode grid
+      const bitGrid = document.getElementById(`det-bit-grid`);
+      if (bitGrid) {
+        let bitHtml = ``;
+        for (let i = 0; i < 16; i++) {
+          const bitNum = 15 - i;
+          const bChar = inst.bits[i];
+          const bType = inst.bitTypes[i];
+          const typeClass = `bit-type-` + bType;
+          const sepClass = (bitNum === 12 || bitNum === 8 || bitNum === 4) ? ` nibble-sep` : ``;
+          bitHtml += `<div class="bit-cell ${typeClass}${sepClass}">`;
+          bitHtml += `<span class="bit-idx">${bitNum}</span>`;
+          bitHtml += `<span class="bit-sym">${bChar}</span>`;
+          bitHtml += `</div>`;
+        }
+        bitGrid.innerHTML = bitHtml;
+      }
+
+      // Render SREG grid
+      const sregGrid = document.getElementById(`det-sreg-grid`);
+      if (sregGrid) {
+        const order = [`I`, `T`, `H`, `S`, `V`, `N`, `Z`, `C`];
+        let sHtml = ``;
+        for (let i = 0; i < order.length; i++) {
+          const k = order[i];
+          const val = inst.flags[k] || `–`;
+          const affected = val !== `–`;
+          sHtml += `<div class="sreg-cell ${affected ? `is-affected` : ``}">`;
+          sHtml += `<div class="sreg-name">${k}</div>`;
+          sHtml += `<div class="sreg-val">${val}</div>`;
+          sHtml += `</div>`;
+        }
+        sregGrid.innerHTML = sHtml;
+      }
+
+      // Render Cycles grid
+      const cycGrid = document.getElementById(`det-cycles-grid`);
+      if (cycGrid) {
+        const cores = [`AVRe`, `AVRxm`, `AVRxt`, `AVRrc`];
+        let cHtml = ``;
+        for (let i = 0; i < cores.length; i++) {
+          const c = cores[i];
+          const isCur = c === selectedCore;
+          cHtml += `<div class="cycle-card ${isCur ? `is-current-core` : ``}">`;
+          cHtml += `<div class="cycle-core">${c}</div>`;
+          cHtml += `<div class="cycle-num">${inst.cycles[c]}</div>`;
+          cHtml += `</div>`;
+        }
+        cycGrid.innerHTML = cHtml;
+      }
+
+      renderEncoderControls(inst);
+    }
+
+    function setText(id, text) {
+      const el = document.getElementById(id);
+      if (el) el.textContent = text;
+    }
+
+    function renderEncoderControls(inst) {
+      const ctrl = document.getElementById(`encoder-controls`);
+      if (!ctrl) return;
+      const t = inst.encType;
+      let html = ``;
+
+      if (t === `none`) {
+        html = `<div style="font-size:0.75rem;color:var(--on-surface-variant);">此指令之首字組操作碼為固定常數或 32-bit 位址編碼，可直接查看下方 16 進位機器碼。</div>`;
+      } else if (t === `rd` || t === `rr_at_d`) {
+        const label = t === `rd` ? `目的暫存器 Rd (0–31)` : `來源暫存器 Rr (0–31)`;
+        html = buildNumberInput(`enc-reg1`, label, 16, 0, 31);
+      } else if (t === `rd_rr`) {
+        html = buildNumberInput(`enc-reg1`, `目的 Rd (0–31)`, 16, 0, 31) +
+               buildNumberInput(`enc-reg2`, `來源 Rr (0–31)`, 17, 0, 31);
+      } else if (t === `movw`) {
+        html = buildNumberInput(`enc-reg1`, `目的偶數對 Rd (0–30)`, 30, 0, 30, 2) +
+               buildNumberInput(`enc-reg2`, `來源偶數對 Rr (0–30)`, 28, 0, 30, 2);
+      } else if (t === `rd16_k8`) {
+        html = buildNumberInput(`enc-reg1`, `暫存器 Rd (16–31)`, 16, 16, 31) +
+               buildNumberInput(`enc-imm1`, `常數 K (0–255)`, 0x55, 0, 255);
+      } else if (t === `yz_q` || t === `yz_q_rr`) {
+        const label = t === `yz_q` ? `目的 Rd (0–31)` : `來源 Rr (0–31)`;
+        html = buildNumberInput(`enc-reg1`, label, 16, 0, 31) +
+               buildNumberInput(`enc-imm1`, `位移量 q (0–63)`, 2, 0, 63);
+      } else if (t === `yz_q_hi` || t === `yz_q_rr_hi`) {
+        const label = t === `yz_q_hi` ? `目的 Rd (0–31)` : `來源 Rr (0–31)`;
+        html = buildNumberInput(`enc-reg1`, label, 16, 0, 31) +
+               buildNumberInput(`enc-imm1`, `大位移量 q (32–63)`, 40, 32, 63);
+      } else if (t === `adiw`) {
+        html = `<div class="field-group"><label class="field-label" for="enc-reg1">暫存器對</label><select id="enc-reg1" class="carbon-select" style="height:36px;" onchange="updateEncoder()"><option value="0">R25:R24</option><option value="1">X (R27:R26)</option><option value="2" selected>Y (R29:R28)</option><option value="3">Z (R31:R30)</option></select></div>` +
+               buildNumberInput(`enc-imm1`, `常數 K (0–63)`, 4, 0, 63);
+      } else if (t === `io_a_b`) {
+        html = buildNumberInput(`enc-imm1`, `I/O 位址 A (0–31)`, 5, 0, 31) +
+               buildNumberInput(`enc-imm2`, `位元 b (0–7)`, 5, 0, 7);
+      } else if (t === `io6_rd` || t === `io6_rr`) {
+        const label = t === `io6_rd` ? `目的 Rd (0–31)` : `來源 Rr (0–31)`;
+        html = buildNumberInput(`enc-reg1`, label, 16, 0, 31) +
+               buildNumberInput(`enc-imm1`, `I/O 位址 A (0–63)`, 0x3F, 0, 63);
+      } else if (t === `k12`) {
+        html = buildNumberInput(`enc-imm1`, `相對位移 k (-2048..2047)`, -2, -2048, 2047);
+      } else if (t === `sreg_s`) {
+        html = buildNumberInput(`enc-imm1`, `SREG 位元 s (0–7)`, 7, 0, 7);
+      } else if (t === `br_k7_s`) {
+        html = buildNumberInput(`enc-imm1`, `SREG 位元 s (0–7)`, 1, 0, 7) +
+               buildNumberInput(`enc-imm2`, `相對位移 k (-64..63)`, -3, -64, 63);
+      } else if (t === `rd_b` || t === `rr_at_d_b`) {
+        const label = t === `rd_b` ? `目的 Rd (0–31)` : `來源 Rr (0–31)`;
+        html = buildNumberInput(`enc-reg1`, label, 16, 0, 31) +
+               buildNumberInput(`enc-imm1`, `位元 b (0–7)`, 3, 0, 7);
+      }
+
+      ctrl.innerHTML = html;
+      updateEncoder();
+    }
+
+    function buildNumberInput(id, label, defVal, min, max, step) {
+      const stepAttr = step ? ` step="${step}"` : ``;
+      return `<div class="field-group"><label class="field-label" for="${id}">${label}</label><input id="${id}" type="number" class="carbon-input" style="height:36px;" value="${defVal}" min="${min}" max="${max}"${stepAttr} oninput="updateEncoder()"></div>`;
+    }
+
+    function clampNum(id, min, max) {
+      const el = document.getElementById(id);
+      if (!el) return min;
+      let v = parseInt(el.value, 10);
+      if (isNaN(v)) v = min;
+      if (v < min) v = min;
+      if (v > max) v = max;
+      return v;
+    }
+
+    function updateEncoder() {
+      const inst = findInstructionById(selectedInstructionId);
+      if (!inst) return;
+      let code = inst.baseOpcode & 0xFFFF;
+      const t = inst.encType;
+
+      if (t === `rd` || t === `rr_at_d`) {
+        const d = clampNum(`enc-reg1`, 0, 31);
+        code |= (d << 4);
+      } else if (t === `rd_rr`) {
+        const d = clampNum(`enc-reg1`, 0, 31);
+        const r = clampNum(`enc-reg2`, 0, 31);
+        code |= (d << 4) | ((r & 0x10) << 5) | (r & 0x0F);
+      } else if (t === `movw`) {
+        const d = Math.floor(clampNum(`enc-reg1`, 0, 30) / 2);
+        const r = Math.floor(clampNum(`enc-reg2`, 0, 30) / 2);
+        code |= (d << 4) | r;
+      } else if (t === `rd16_k8`) {
+        const d = clampNum(`enc-reg1`, 16, 31) - 16;
+        const k = clampNum(`enc-imm1`, 0, 255);
+        code |= ((k & 0xF0) << 4) | (d << 4) | (k & 0x0F);
+      } else if (t === `yz_q` || t === `yz_q_rr` || t === `yz_q_hi` || t === `yz_q_rr_hi`) {
+        const d = clampNum(`enc-reg1`, 0, 31);
+        const minQ = (t === `yz_q_hi` || t === `yz_q_rr_hi`) ? 32 : 0;
+        const q = clampNum(`enc-imm1`, minQ, 63);
+        code = (code & 0x8208) | (d << 4) | ((q & 0x20) << 8) | ((q & 0x18) << 7) | (q & 0x07);
+      } else if (t === `adiw`) {
+        const dIdx = clampNum(`enc-reg1`, 0, 3);
+        const k = clampNum(`enc-imm1`, 0, 63);
+        code |= ((k & 0x30) << 2) | (dIdx << 4) | (k & 0x0F);
+      } else if (t === `io_a_b`) {
+        const a = clampNum(`enc-imm1`, 0, 31);
+        const b = clampNum(`enc-imm2`, 0, 7);
+        code |= (a << 3) | b;
+      } else if (t === `io6_rd` || t === `io6_rr`) {
+        const d = clampNum(`enc-reg1`, 0, 31);
+        const a = clampNum(`enc-imm1`, 0, 63);
+        code |= ((a & 0x30) << 5) | (d << 4) | (a & 0x0F);
+      } else if (t === `k12`) {
+        const k = clampNum(`enc-imm1`, -2048, 2047) & 0x0FFF;
+        code |= k;
+      } else if (t === `sreg_s`) {
+        const s = clampNum(`enc-imm1`, 0, 7);
+        code |= (s << 4);
+      } else if (t === `br_k7_s`) {
+        const s = clampNum(`enc-imm1`, 0, 7);
+        const k = clampNum(`enc-imm2`, -64, 63) & 0x7F;
+        code |= (k << 3) | s;
+      } else if (t === `rd_b` || t === `rr_at_d_b`) {
+        const d = clampNum(`enc-reg1`, 0, 31);
+        const b = clampNum(`enc-imm1`, 0, 7);
+        code |= (d << 4) | b;
+      }
+
+      const binRaw = code.toString(2).padStart(16, `0`);
+      const binGrouped = binRaw.slice(0, 4) + ` ` + binRaw.slice(4, 8) + ` ` + binRaw.slice(8, 12) + ` ` + binRaw.slice(12, 16);
+      const hexStr = `0x` + code.toString(16).toUpperCase().padStart(4, `0`);
+
+      setText(`enc-bin`, binGrouped);
+      setText(`enc-hex`, hexStr);
+    }
+
+    function copyExampleCode(btn) {
+      const pre = document.getElementById(`det-example`);
+      const fb = document.getElementById(`copy-feedback`);
+      if (!pre) return;
+      const text = pre.textContent;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(function () {
+          if (fb) fb.textContent = `已複製組合語言範例至剪貼簿。`;
+        }).catch(function () {
+          if (fb) fb.textContent = `請手動選取上方程式碼並複製。`;
+        });
+      } else {
+        if (fb) fb.textContent = `請手動選取上方程式碼並複製。`;
+      }
+    }
+  </script>
+</body>
+</html>
